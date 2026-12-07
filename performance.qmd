@@ -369,8 +369,6 @@ stencils computed per second*</font>.
 - It should stay constant on a fixed set of CPU cores, independently of the grid size, or the number of
   timesteps, and ideally of the programming language.
 
-Let's run this code in serial on a cluster:
-
 <!-- ```sh -->
 <!-- mpicc -O2 01-original.c -o parallel -->
 <!-- srun --unbuffered --time=1:0:0 --mem-per-cpu=3600 ./parallel -->
@@ -387,8 +385,8 @@ Let's run this code in serial on a cluster:
 <!-- ``` -->
 
 ::: {.callout-note}
-##### Running parallel code
-When running this code, choose `salloc`, `sbatch`, or `srun` based on the situation; each has its pros and
+##### Running code
+When running code, choose `salloc`, `sbatch`, or `srun` based on the situation; each has its pros and
 cons. For example, the command below shows typical flags I might use:
 ```sh
 srun --unbuffered --time=1:0:0 --mem-per-cpu=3600 ./threeDimensional
@@ -397,6 +395,10 @@ Don't copy it blindly. I run the code several times below, so requesting one hou
 excessive, and you would probably want to pack several short runs into a single Slurm job. The `srun` command
 is illustrative, not a literal instruction.
 :::
+
+### Serial runs
+
+Let's run this code in serial on Fir:
 
 ```sh
 cd stencil
@@ -426,7 +428,7 @@ We see roughly the same performance, although there is a drop at higher resoluti
 and access larger arrays, and -- maybe -- due to failing SIMD vectorization (e.g. conditionals inside loops)
 for larger arrays. We'll address the latter issue soon.
 
-At a fixed resolution, play in serial with the number of steps:
+At a fixed resolution, we can vary the number of steps:
 
 <!-- ```output -->
 <!-- sfupython -->
@@ -445,8 +447,10 @@ At 500^3 after 10000 iterations: delta=2.431879e-03 in 2754.711330 sec, running 
 With more steps, the relative overhead of starting / stopping the calculation gets smaller, although there is
 some runtime variation.
 
-Try parallel runs with `--mem-per-cpu=3600 --nodes=4 --tasks-per-node=192`, i.e. using 4 full Fir nodes (768
-CPU cores):
+### Parallel runs
+
+Next, we try parallel runs with `--mem-per-cpu=3600 --nodes=4 --tasks-per-node=192`, i.e. using 4 full Fir
+nodes (768 CPU cores):
 
 ```sh
 cd ~/chapel/stencil && make clean
@@ -484,10 +488,9 @@ $5600^3\times 8\times 2/(1024^2\times 768)\approx 3489$MB per core, not counting
 smaller variables.
 
 On 768 CPU cores the calculation ran ~147X faster than in serial, i.e. there is a significant overhead with
-MPI communication in this *tightly coupled problem*. Considering that our C+MPI code has been tested a lot and
-uses industry-standard techniques for 3D domain decomposition and ghost zone communication, we'll treat these
-latest runs as a gold reference when benchmarking other implementations.
-
+MPI communication in this *tightly coupled problem*. Our C+MPI code has been extensively tested and uses
+industry-standard techniques for 3D domain decomposition and ghost-zone communication. We'll use these latest
+runs as the [gold-standard reference]{.underline} when benchmarking other implementations.
 
 
 
@@ -715,7 +718,7 @@ the array swap `T <=> Tnew`.
 
 ### Faster code
 
-Here is the new serial code `serial.chpl`:
+Here is the updated serial code `serial.chpl`:
 
 ```chpl
 use Time;
@@ -864,21 +867,26 @@ We convert the serial code to a multithreaded version by changing just one line:
 >   forall (i,j,k) in {1..nx,1..ny,1..nz} with (max reduce delta) {
 ```
 
-and save the parallel version as `singleLocale.chpl`. We'll use the same single-locale compiler:
+and save the parallel version as `singleLocale.chpl`. We'll use the same single-locale compiler and will try
+scaling out to more cores on the same node:
 
 ```sh
 source ~/startSingleLocale.sh
 chpl --fast singleLocale.chpl -o shared
 
+# 1 core
 srun --unbuffered --time=1:0:0 --mem-per-cpu=3600 --account=... ./shared --nx=500 --niter=300 --nout=50
 At 500^3 after 300 iterations: delta=0.0810363 in 43.1899 sec, running at 868,259,455 stencils/s
 
+# 8 cores
 srun --unbuffered --time=1:0:0 --cpus-per-task=8 --mem-per-cpu=3600 --account=... ./shared --nx=500 --niter=300 --nout=50
 At 500^3 after 300 iterations: delta=0.0810363 in 5.94851 sec, running at 6,304,099,682 stencils/s
 
+# 32 cores
 srun --unbuffered --time=1:0:0 --cpus-per-task=32 --mem-per-cpu=3600 --account=... ./shared --nx=500 --niter=300 --nout=50
 At 500^3 after 300 iterations: delta=0.0810363 in 2.19937 sec, running at 17,050,313,884 stencils/s
 
+# 192 cores (full node)
 srun --unbuffered --time=1:0:0 --cpus-per-task=192 --mem=0 --account=... ./shared --nx=500 --niter=300 --nout=50
 At 500^3 after 300 iterations: delta=0.0810363 in 1.20958 sec, running at 31,002,471,103 stencils/s
 Memory Efficiency: 0.27% of 750.00 GB (750.00 GB/node)
@@ -897,8 +905,8 @@ Memory Efficiency: 0.27% of 750.00 GB (750.00 GB/node)
 <!-- srun --unbuffered --time=1:0:0 --cpus-per-task=8 --mem-per-cpu=3600 ./shared --niter=300 --nx=500 --nout=500 -->
 <!-- At 500^3 after 300 iterations: delta=0.0810363 in 38.3043 sec, running at 979_002_894 stencils/s -->
 
-Our parallel scaling is excellent! However, memory usage is terrible ... Let's try scaling up to a resolution
-of $3500^3$, which should use most of the node's memory:
+Our parallel scaling is Ok: 36X speedup on 192 cores. However, memory usage is terrible ... Let's try scaling
+up to a resolution of $3500^3$, which should use most of the node's memory:
 
 ```sh
 srun --unbuffered --time=1:0:0 --cpus-per-task=192 --mem=0 --account=... ./shared --nx=3500 --niter=100 --nout=10
@@ -914,6 +922,8 @@ Memory Efficiency: 85.51% of 750.00 GB (750.00 GB/node)
 <!-- At 650x650 after 7750 iterations: delta=0.00199985 in 17.3043 17.0005 seconds -->
 <!-- srun --unbuffered --time=1:0:0 --cpus-per-task=4 --mem-per-cpu=3600 ./shared -nl 1 -->
 <!-- At 650x650 after 7750 iterations: delta=0.00199985 in 13.8944 seconds -->
+
+We maximized both CPU and memory utilization.
 
 
 
@@ -1101,9 +1111,10 @@ source ~/startMultiLocale.sh
 make clean
 chpl --fast block.chpl
 
-# earlier run
+# earlier serial run
 # srun --unbuffered --time=1:0:0 --mem-per-cpu=3600 --account=... ./shared --nx=500 --niter=300 --nout=50
 # At 500^3 after 300 iterations: delta=0.0810363 in 43.1899 sec, running at 868,259,455 stencils/s
+
 srun --unbuffered --time=1:0:0 --mem-per-cpu=3600 --account=... ./block -nl 1 --nx=500 --niter=300 --nout=50
 At 500^3 after 300 iterations: delta=0.0810363 in 598.24 sec, running at 62,683,891 stencils/s
 ```
@@ -1198,7 +1209,7 @@ or
 <!-- At 1700^3 after 10 iterations: delta=2.29059 in 192.018 sec, running at 255_861_504 stencils/s, used 55.63% memory -->
 <!-- ``` -->
 
-With this correction in place, let's run the code at a small scale across four nodes:
+With this correction in place, let's run the code at a [small scale across four nodes]{.underline}:
 
 ```sh
 # earlier serial run
@@ -1213,8 +1224,8 @@ Memory Efficiency: 5.36% of 42.19 GB (3.52 GB/core)
 
 We can clearly see the parallel speedup but our code still runs slower than the serial code, now with 12 CPU cores.
 
-To run the code at scale, let's use all CPU cores on the four nodes, and increase the grid size to saturate
-their memory as well.
+To run the code at scale, let's use [all CPU cores on the four nodes]{.underline}, and increase the grid size
+to saturate their memory as well.
 
 ```sh
 submit with --mem=0 --nodes=4 --tasks-per-node=192
@@ -1255,9 +1266,9 @@ printCommDiagnosticsTable();
 ```
 
 It will generate a table, in which for each locale it'll report the *counts* (but not the bytes or
-communication time) for such operations as <font style="color:blue">remote reads and writes</font> and <font
+communication time) for such operations as <font style="color:blue">remote reads / writes</font> and <font
 style="color:blue">remote task execution</font>. High *get counts* inside a stencil loop will indicate
-fine-grained remote reads across boundary/ghost cells.
+fine-grained remote reads across boundary / ghost cells.
 
 To minimize these, for a tightly coupled stencil calculation we need to switch from `BlockDist` to
 `StencilDist`.
@@ -1322,10 +1333,6 @@ var A: [D] int;
 // this writes into the mesh properly
 A[1..n,1..n] = 1;
 
-// reads local cells with fluff whenever possible, otherwise remote cells with fluff
-writeln( A[0,0],        A[1,1],       A[5,5],        A[8,8],        A[9,9]         );
-//       0=local_fluff  1=local_mesh  0=local_fluff  1=remote_mesh  0=remote_fluff
-
 writeln('---\n', A);   // read the proper mesh
 // 1 1 1 1 1 1 1 1
 // 1 1 1 1 1 1 1 1
@@ -1335,6 +1342,10 @@ writeln('---\n', A);   // read the proper mesh
 // 1 1 1 1 1 1 1 1
 // 1 1 1 1 1 1 1 1
 // 1 1 1 1 1 1 1 1
+
+// reads local cells with fluff whenever possible, otherwise remote cells with fluff
+writeln( A[0,0],        A[1,1],       A[5,5],        A[8,8],        A[9,9]         );
+//       0=local_fluff  1=local_mesh  0=local_fluff  1=remote_mesh  0=remote_fluff
 
 // these do not read the mesh correcty, as they mix mesh and fluff cells
 // (happens when you start subsetting A in any way)
