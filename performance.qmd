@@ -1,5 +1,5 @@
 ---
-title: "Productivity meets performance: benchmarking domain-decomposed stencils"
+title: "Productivity meets performance: domain-decomposed stencils"
 aliases:
   - /performance
   - /perf
@@ -21,18 +21,13 @@ decisions rather than simply throwing more hardware at the problem.
 
 <!-- git@github.com:razoumov/chapel.git -->
 
-
-
-
-
-
-## Workshop outline
+## Today's outline
 
 Goals:
-
-- Show how to profile a <font style="color:blue">**tightly-coupled parallel application**</font>, resolving
-  multiple bottlenecks. The full story could be quite complex.
-- Show that you cannot make any assumptions about (parallel) performance.
+  
+- Show how to maximize the performance of a <font style="color:blue">tightly coupled parallel
+  application</font> by resolving multiple bottlenecks. The full story may be quite complex, and you can't
+  make assumptions about parallel performance.
 - Compare Chapel's performance with the more widely used C+MPI. When teaching Chapel, I usually focus on its
   parallel scaling, but there is much more to the story, enough to warrant a full webinar.
 
@@ -42,14 +37,13 @@ Plan:
 1. walk through a parallel C+MPI implementation
 1. serial Chapel implementation
 1. shared-memory Chapel implementation
-1. distributed-memory Chapel implementation
+1. several distributed-memory Chapel implementations
 
-We'll do extensive benchmarking on a single CPU core, across multiple cores on the same node, and on up to
-four nodes on Fir.
+For all benchmarks, I'll report results from Fir: on a single CPU core, across multiple cores on one node, and
+on up to four full nodes.
 
-
-
-
+However, I did all the development for this webinar and the initial testing on a virtual Magic Castle cluster
+on Arbutus.
 
 ## Problem description
 
@@ -84,8 +78,8 @@ $$
 \end{split}
 $$
 
-and for simplicity we assume $\Delta x=\Delta y=\Delta z=1$ and $\Delta t=1/6$. Our finite difference equation then
-becomes
+and for simplicity we assume $\Delta x=\Delta y=\Delta z=1$ and $\Delta t=1/6$ for stability. Our finite
+difference equation then becomes
 
 <!-- <img src="https://folio.vastcloud.org/fig/discretizedHeatEquation2Inv.png" width="600"> -->
 $$
@@ -97,7 +91,7 @@ T^n_{i,j,k+1}+T^n_{i,j,k-1}
 \right]
 $$
 
-i.e. at each time iteration we'll be computing the new temperature `Tnew` according to:
+i.e. at each time iteration we'll be computing the new temperature `Tnew` with the six-point stencil:
 
 ```chpl
 Tnew[i,j,k] = (T[i-1,j,k] + T[i+1,j,k] +
@@ -110,8 +104,8 @@ Tnew[i,j,k] = (T[i-1,j,k] + T[i+1,j,k] +
 
 ## Traditional C+MPI
 
-We start with the industry-standard tools: C and MPI. We decompose our 3D domain among the available
-processes:
+We start with the industry-standard tools: C and MPI. We decompose our 3D domain among the available processes
+(MPI ranks):
 
 ::: {style="text-align: center;"}
 ![Domain decomposition with MPI send/receive buffers. For simplicity, we show a 2D case.](/fig/grid0.png){width=80%}
@@ -121,7 +115,8 @@ processes:
 ![MPI communication pattern at each timestep.](/fig/grid1.png){width=80%}
 :::
 
-Here is a traditional implementation (let's save it as `threeDimensional.c`):
+Here is a traditional implementation (let's save it as `threeDimensional.c`) which is probably the simplest
+robust implementation with full 3D domain partitioning:
 
 ```c
 #include <stdio.h>
@@ -135,10 +130,10 @@ int main(int argc, char** argv) {
   MPI_Comm_rank(MPI_COMM_WORLD, &rank);
   MPI_Comm_size(MPI_COMM_WORLD, &size);
 
-  int nx = 100, ny = nx, nz = nx, niter = 10000, nout = 100;
+  int nx = 100, ny = nx, nz = nx, niter = 5000, nout = 100
   double tolerance = 2e-3;
 
-  int dims[3] = {0, 0, 0};          // MPI will decide on all 3 dimensions
+  int dims[3] = {0, 0, 0};          // zeros => MPI will decide on all 3 dimensions
   MPI_Dims_create(size, 3, dims);   // create a balanced 3D processor grid
   int d1 = dims[0], d2 = dims[1], d3 = dims[2];
 
@@ -157,20 +152,17 @@ int main(int argc, char** argv) {
   MPI_Cart_shift(cart_comm, 1, 1, &y_prev, &y_next);
   MPI_Cart_shift(cart_comm, 2, 1, &z_prev, &z_next);
 
-  // compute local dimensions distributing across ranks
-  int localX = nx / d1, xRem = nx % d1;
-  int myX = localX + (rx < xRem ? 1 : 0);
-  int xStart = rx * localX + (rx < xRem ? rx : xRem) + 1; // 1-based global start
+  // compute local dimensions across ranks
+  int xRem = nx % d1;
+  int myX = nx / d1 + (rx < xRem ? 1 : 0);   // spread the remainder across the first few ranks
 
-  int localY = ny / d2, yRem = ny % d2;
-  int myY = localY + (ry < yRem ? 1 : 0);
-  int yStart = ry * localY + (ry < yRem ? ry : yRem) + 1; // 1-based global start
+  int yRem = ny % d2;
+  int myY = ny / d2 + (ry < yRem ? 1 : 0);   // spread the remainder across the first few ranks
 
-  int localZ = nz / d3, zRem = nz % d3;
-  int myZ = localZ + (rz < zRem ? 1 : 0);
-  int zStart = rz * localZ + (rz < zRem ? rz : zRem) + 1; // 1-based global start
+  int zRem = nz % d3;
+  int myZ = nz / d3 + (rz < zRem ? 1 : 0);   // spread the remainder across the first few ranks
 
-  // Allocate local T and Tnew arrays with ghost cells (+2 for padding)
+  // allocate local T and Tnew arrays with ghost cells (+2 for padding)
   int totalSize = (myX + 2) * (myY + 2) * (myZ + 2);
   double *T = (double *)calloc(totalSize, sizeof(double));
   double *Tnew = (double *)calloc(totalSize, sizeof(double));
@@ -183,18 +175,21 @@ int main(int argc, char** argv) {
       for (int i = 1; i <= myX; i++)
         T[IDX(i,j,k)] = 25.0; // initial temperature
 
-  if (rx == d1 - 1) // if this rank owns the rightmost x-boundary
-    for (int k = 1; k <= myZ; k++)
-      for (int j = 1; j <= myY; j++)
-        T[IDX(myX+1,j,k)] = 80.0;
-  if (ry == d2 - 1) // if this rank owns the rightmost y-boundary
-    for (int k = 1; k <= myZ; k++)
-      for (int i = 1; i <= myX; i++)
-        T[IDX(i,myY+1,k)] = 80.0;
-  if (rz == d3 - 1) // if this rank owns the rightmost z-boundary
-    for (int j = 1; j <= myY; j++)
-      for (int i = 1; i <= myX; i++)
-        T[IDX(i,j,myZ+1)] = 80.0;
+  for (int k = 1; k <= myZ; k++)
+    for (int j = 1; j <= myY; j++) {
+      if (rx == 0)    T[IDX(0,j,k)] =      0.0;   // if this rank owns the leftmost x-boundary
+      if (rx == d1-1) T[IDX(myX+1,j,k)] = 80.0;   // if this rank owns the rightmost x-boundary
+    }
+  for (int k = 1; k <= myZ; k++)
+    for (int i = 1; i <= myX; i++) {
+      if (ry == 0)    T[IDX(i,0,k)] =      0.0;   // if this rank owns the leftmost y-boundary
+      if (ry == d2-1) T[IDX(i,myY+1,k)] = 80.0;   // if this rank owns the rightmost y-boundary
+    }
+  for (int j = 1; j <= myY; j++)
+    for (int i = 1; i <= myX; i++) {
+      if (rz == 0)    T[IDX(i,j,0)] =      0.0;   // if this rank owns the leftmost z-boundary
+      if (rz == d3-1) T[IDX(i,j,myZ+1)] = 80.0;   // if this rank owns the rightmost z-boundary
+    }
 
   if (rank == 0)
     printf("Working with a 3D grid %ix%ix%i up to %i iterations or dT below %e\n", nx, ny, nz, niter, tolerance);
@@ -338,15 +333,13 @@ int main(int argc, char** argv) {
       for (int j = 1; j <= myY; j++)
         for (int i = 1; i <= myX; i++)
           T[IDX(i,j,k)] = Tnew[IDX(i,j,k)];
-    if (count % nout == 0 && rank == 0) {
+    if (count % nout == 0 && rank == 0)
       printf("Iteration %i: delta=%f T=%f\n", count, delta, T[IDX(1,1,1)]);
-    }
   }
   double elapsed = MPI_Wtime() - start_time;
-  if (rank == 0) {
-    printf("At %ix%ix%i after %i iterations: delta=%e in %f sec, running at %d stencils/s\n", 
-           nx, ny, nz, count, delta, elapsed, (int)((double)nx*ny*nz*count/elapsed));
-  }
+  if (rank == 0)
+    printf("At %ix%ix%i after %i iterations: delta=%e in %f sec, running at %ld stencils/s\n", 
+           nx, ny, nz, count, delta, elapsed, (long)((double)nx*ny*nz*count/elapsed));
 
   free(T); free(Tnew);
   free(sendXPrev); free(recvXPrev);
@@ -359,6 +352,7 @@ int main(int argc, char** argv) {
   MPI_Finalize();
   return 0;
 }
+
 ```
 
 ::: {.callout-note}
@@ -369,11 +363,13 @@ performance measure to be *invariant* to these variations.
 :::
 
 For performance measurement, instead of the elapsed time, let's record the <font style="color:blue">*number of
-stencils computed per second*</font>. As we throw more hardware at the problem, this number should scale up
-linearly if all goes well. Similarly, it should stay constant on a fixed set of CPU cores, independently of
-the grid size, or the number of timesteps, and ideally of the programming language.
+stencils computed per second*</font>.
 
-Let's run this code on a cluster:
+- As we throw more hardware at the problem, this number should scale up linearly if all goes well.
+- It should stay constant on a fixed set of CPU cores, independently of the grid size, or the number of
+  timesteps, and ideally of the programming language.
+
+Let's run this code in serial on a cluster:
 
 <!-- ```sh -->
 <!-- mpicc -O2 01-original.c -o parallel -->
@@ -390,10 +386,22 @@ Let's run this code on a cluster:
 <!-- At 650x650 after 7750 iterations: delta=1.999846e-03 in 12.666697 12.629878 seconds -->
 <!-- ``` -->
 
+::: {.callout-note}
+##### Running parallel code
+When running this code, choose `salloc`, `sbatch`, or `srun` based on the situation; each has its pros and
+cons. For example, the command below shows typical flags I might use:
+```sh
+srun --unbuffered --time=1:0:0 --mem-per-cpu=3600 ./threeDimensional
+```
+Don't copy it blindly. I run the code several times below, so requesting one hour for each run would be
+excessive, and you would probably want to pack several short runs into a single Slurm job. The `srun` command
+is illustrative, not a literal instruction.
+:::
+
 ```sh
 cd stencil
 mpicc -O2 threeDimensional.c -o threeDimensional
-srun --unbuffered --time=2:0:0 --mem-per-cpu=3600 ./threeDimensional
+srun --unbuffered --time=1:0:0 --mem-per-cpu=3600 ./threeDimensional
 seff <jobID>   # check memory usage, should fit under 3600MB
 ```
 
@@ -472,7 +480,8 @@ Memory Efficiency: 74.53% of 2.93 TB (750.00 GB/node)
 ```
 
 This makes sense: at $5600^3$ we allocate two large (T, Tnew) double-precision arrays, which would take
-$5600^3*8*2/(1024^2*768)\approx 3489$MB per core, not counting the MPI buffers and other smaller variables.
+$5600^3\times 8\times 2/(1024^2\times 768)\approx 3489$MB per core, not counting the MPI buffers and other
+smaller variables.
 
 On 768 CPU cores the calculation ran ~147X faster than in serial, i.e. there is a significant overhead with
 MPI communication in this *tightly coupled problem*. Considering that our C+MPI code has been tested a lot and
@@ -566,7 +575,7 @@ Let's compile it with a single-locale Chapel compiler:
 <!-- ``` -->
 
 ```sh
-# module load chapel-multicore/2.4.0
+# module load chapel-multicore
 source ~/startSingleLocale.sh   # most recent 2.10.0 version
 chpl --fast serial.chpl
 srun --unbuffered --time=1:0:0 --mem-per-cpu=3600 ./serial --nx=30 --niter=15000 --nout=500
@@ -624,6 +633,9 @@ At 500^3 after 12160 iterations: delta=0.00199999 in 5096.24 sec, running at 298
 <!-- plt.show() -->
 <!-- ``` -->
 
+We get the same numerical solution as in C+MPI for fixed `tolerance`, converging after the same number of
+timesteps.
+
 :::{style="text-align: center;"}
 ![](/fig/serialPerformance.png){width=90%}
 :::
@@ -632,9 +644,8 @@ At 500^3 after 12160 iterations: delta=0.00199999 in 5096.24 sec, running at 298
 <!-- cass compute node: At 650x650 after 7750 iterations: delta=0.00199985 in 42.025 51.796 51.897 seconds -->
 <!-- fir compute node: At 650x650 after 7750 iterations: delta=0.00199985 in *** -->
 
-We get the same numerical solution as in C+MPI for the fixed `tolerance`, converging after the same number of
-timesteps. Similar to C+MPI, at progressively higher resolutions our code runs slower, but with Chapel the
-effect is more pronounced.
+Similar to C+MPI, at progressively higher resolutions our code runs slower, but with Chapel the effect is more
+pronounced.
 
 <!-- ```sh -->
 <!-- srun --unbuffered --time=1:0:0 --mem-per-cpu=3600 ./serial --nx=500 --niter=300 --nout=50 -->
@@ -676,11 +687,11 @@ We could also introduce a second loop and try to use the `max` function on scala
   }
 ```
 
-Which of the three approaches works best depends on the compiler details, cache size, and processor
-architecture; it's impossible to know without testing.
+Which of the three approaches works best depends on the compiler details, cache size, processor architecture,
+and Chapel's build flags; it's impossible to know without testing.
 
-On Fir, with a Chapel build using the `gcc/12.3` compiler the winner is (though I've seen different results on
-other machines):
+On Fir (on other machines I saw different results), with a Chapel build using the `gcc/12.3` compiler the
+winner is:
 
 ```chpl
     var tmp = abs(Tnew[i,j,k]-T[i,j,k]);
@@ -760,6 +771,7 @@ At 500^3 after 300 iterations: delta=0.0810363 in 45.37 sec, running at 826,537,
 ```
 
 ::: {.callout-note}
+##### Apples to apples
 To ensure the runs use the same node, all one-to-one comparisons in these notes were performed within the same
 Slurm job.
 :::
@@ -823,13 +835,13 @@ Slurm job.
 
 ::: {.callout-important}
 ##### Key points
-1. Avoid allocating large temporary arrays. Instead, run `for` loops, use array assignment or array swap.
+1. Avoid allocating large temporary arrays. Instead, use `for` loops or an array assignment or an array swap.
 1. Aim for SIMD vectorization where possible; check if conditionals inside large loops hurt your performance.
 <!-- 1. row/column/etc does not matter, as Chapel compiler will optimize it automatically. -->
 1. By default, for array storage, similar to C, Chapel uses row-major order (the last index varies
    fastest). However, it also provides high-level abstractions that help you write clean, layout-aware code
-   without getting bogged down in such details, e.g. iterate over the domain
-   `for (i, j, k) in A.domain do A[i,j,k]=...` or provide the domain explicitly.
+   without getting bogged down in such details, e.g. you can iterate over the domain
+   `for (i, j, k) in A.domain do A[i,j,k]=...` without having to think about the nested loop order.
 :::
 
 <!-- C:      At 500^3 after 100 iterations: delta=2.427930e-01 in 69.231064 sec, running at 180_554_785 stencils/s -->
@@ -852,11 +864,7 @@ We convert the serial code to a multithreaded version by changing just one line:
 >   forall (i,j,k) in {1..nx,1..ny,1..nz} with (max reduce delta) {
 ```
 
-and save the parallel version as `singleLocale.chpl`.
-
-### Single-locale compiler
-
-First, we try the same single-locale compiler:
+and save the parallel version as `singleLocale.chpl`. We'll use the same single-locale compiler:
 
 ```sh
 source ~/startSingleLocale.sh
@@ -889,8 +897,8 @@ Memory Efficiency: 0.27% of 750.00 GB (750.00 GB/node)
 <!-- srun --unbuffered --time=1:0:0 --cpus-per-task=8 --mem-per-cpu=3600 ./shared --niter=300 --nx=500 --nout=500 -->
 <!-- At 500^3 after 300 iterations: delta=0.0810363 in 38.3043 sec, running at 979_002_894 stencils/s -->
 
-Our parallel scaling is excellent! However, our memory usage is terrible ... let's try to scale up to $3500^3$
--- at this resolution we should be using most of the node's memory:
+Our parallel scaling is excellent! However, memory usage is terrible ... Let's try scaling up to a resolution
+of $3500^3$, which should use most of the node's memory:
 
 ```sh
 srun --unbuffered --time=1:0:0 --cpus-per-task=192 --mem=0 --account=... ./shared --nx=3500 --niter=100 --nout=10
@@ -907,84 +915,90 @@ Memory Efficiency: 85.51% of 750.00 GB (750.00 GB/node)
 <!-- srun --unbuffered --time=1:0:0 --cpus-per-task=4 --mem-per-cpu=3600 ./shared -nl 1 -->
 <!-- At 650x650 after 7750 iterations: delta=0.00199985 in 13.8944 seconds -->
 
+
+
+
+
+
+::: {.content-hidden}
 ### Multi-locale compiler
 
-<!-- ```sh -->
-<!-- source /project/def-sponsor00/shared/syncHPC/startMultiLocale.sh -->
-<!-- chpl --fast singleLocale.chpl -o shared -->
-<!-- srun --unbuffered --time=1:0:0 --mem-per-cpu=3600 ./shared -nl 1 -->
-<!-- At 650x650 after 7750 iterations: delta=0.00199985 in 45.2861 seconds -->
-<!-- srun --unbuffered --time=1:0:0 --cpus-per-task=2 --mem-per-cpu=3600 ./shared -nl 1 -->
-<!-- At 650x650 after 7750 iterations: delta=0.00199985 in 34.1839 seconds -->
-<!-- srun --unbuffered --time=1:0:0 --cpus-per-task=4 --mem-per-cpu=3600 ./shared -nl 1 -->
-<!-- At 650x650 after 7750 iterations: delta=0.00199985 in 31.1731 seconds -->
-<!-- ``` -->
+```sh
+source /project/def-sponsor00/shared/syncHPC/startMultiLocale.sh
+chpl --fast singleLocale.chpl -o shared
+srun --unbuffered --time=1:0:0 --mem-per-cpu=3600 ./shared -nl 1
+At 650x650 after 7750 iterations: delta=0.00199985 in 45.2861 seconds
+srun --unbuffered --time=1:0:0 --cpus-per-task=2 --mem-per-cpu=3600 ./shared -nl 1
+At 650x650 after 7750 iterations: delta=0.00199985 in 34.1839 seconds
+srun --unbuffered --time=1:0:0 --cpus-per-task=4 --mem-per-cpu=3600 ./shared -nl 1
+At 650x650 after 7750 iterations: delta=0.00199985 in 31.1731 seconds
+```
 
-<!-- Next we'll compile the same multi-threaded code with a multi-locale Chapel compiler. This will introduce a new -->
-<!-- level of abstraction where data could potentially be mapped to the Partitioned Global Address Space (PGAS) -->
-<!-- across multiple nodes, even when it still resides on a single node. This will introduce some overhead. -->
+Next we'll compile the same multi-threaded code with a multi-locale Chapel compiler. This will introduce a new
+level of abstraction where data could potentially be mapped to the Partitioned Global Address Space (PGAS)
+across multiple nodes, even when it still resides on a single node. This will introduce some overhead.
 
-<!-- <\!-- 1. Communication Layer and GASNet Initialization -\-> -->
-<!-- <\!-- 2. Global Heap and Memory Management (PGAS) -\-> -->
-<!-- <\!-- 3. Conservative Code Generation and Runtime Checks -\-> -->
-<!-- <\!-- 4. Tasking Layer Differences -\-> -->
+<!-- 1. Communication Layer and GASNet Initialization -->
+<!-- 2. Global Heap and Memory Management (PGAS) -->
+<!-- 3. Conservative Code Generation and Runtime Checks -->
+<!-- 4. Tasking Layer Differences -->
 
-<!-- <\!-- This affects even simple serial codes without large arrays like `pi.chpl` (single-locale compiler 41s -\-> -->
-<!-- <\!-- vs. multi-locale compiler 180s). -\-> -->
+<!-- This affects even simple serial codes without large arrays like `pi.chpl` (single-locale compiler 41s -->
+<!-- vs. multi-locale compiler 180s). -->
 
-<!-- ```sh -->
-<!-- # module load chapel-ucx/2.4.0 -->
-<!-- source ~/startMultiLocale.sh   # most recent 2.10.0 version -->
-<!-- make clean -->
-<!-- chpl --fast singleLocale.chpl -o s2 -->
-<!-- ``` -->
+```sh
+# module load chapel-ucx/2.4.0
+source ~/startMultiLocale.sh   # most recent 2.10.0 version
+make clean
+chpl --fast singleLocale.chpl -o s2
+```
 
-<!-- Now we have two executables! -->
+Now we have two executables!
 
-<!-- Comparing to the single-locale compiler, we get the same performance at both small and large scale: -->
+Comparing to the single-locale compiler, we get the same performance at both small and large scale:
 
-<!-- ```sh -->
-<!-- # single-locale compiler -->
-<!-- srun --unbuffered --time=1:0:0 --mem-per-cpu=3600 --account=... ./s1 --nx=30 --niter=1000 --nout=100 -->
-<!-- At 30^3 after 852 iterations: delta=0.00199523 in 0.022918 sec, running at 1,003,752,508 stencils/s -->
+```sh
+# single-locale compiler
+srun --unbuffered --time=1:0:0 --mem-per-cpu=3600 --account=... ./s1 --nx=30 --niter=1000 --nout=100
+At 30^3 after 852 iterations: delta=0.00199523 in 0.022918 sec, running at 1,003,752,508 stencils/s
 
-<!-- # multi-locale compiler -->
-<!-- srun --unbuffered --time=1:0:0 --mem-per-cpu=3600 --account=... ./s2 -nl 1 --nx=30 --niter=1000 --nout=100 -->
-<!-- At 30^3 after 852 iterations: delta=0.00199523 in 0.023133 sec, running at 994,423,550 stencils/s -->
-<!-- ``` -->
+# multi-locale compiler
+srun --unbuffered --time=1:0:0 --mem-per-cpu=3600 --account=... ./s2 -nl 1 --nx=30 --niter=1000 --nout=100
+At 30^3 after 852 iterations: delta=0.00199523 in 0.023133 sec, running at 994,423,550 stencils/s
+```
 
-<!-- <\!-- srun --unbuffered --time=1:0:0 --mem-per-cpu=3600 --account=... ./shared -nl 1 --nx=500 --niter=300 --nout=50 -\-> -->
-<!-- <\!-- # with the single-node compiler this exact run achieved 868,259,455 stencils/s -\-> -->
-<!-- <\!-- At 500^3 after 300 iterations: delta=0.0810363 in 37.2191 sec, running at 1,007,548,391 stencils/s -\-> -->
+<!-- srun --unbuffered --time=1:0:0 --mem-per-cpu=3600 --account=... ./shared -nl 1 --nx=500 --niter=300 --nout=50 -->
+<!-- # with the single-node compiler this exact run achieved 868,259,455 stencils/s -->
+<!-- At 500^3 after 300 iterations: delta=0.0810363 in 37.2191 sec, running at 1,007,548,391 stencils/s -->
 
-<!-- <\!-- srun --unbuffered --time=1:0:0 --cpus-per-task=8 --mem-per-cpu=3600 --account=... ./shared -nl 1 --nx=500 --niter=300 --nout=50 -\-> -->
-<!-- <\!-- # with the single-node compiler this exact run achieved 6,304,099,682 stencils/s -\-> -->
-<!-- <\!-- At 500^3 after 300 iterations: delta=0.0810363 in 16.3033 sec, running at 2,300,152,619 stencils/s -\-> -->
+<!-- srun --unbuffered --time=1:0:0 --cpus-per-task=8 --mem-per-cpu=3600 --account=... ./shared -nl 1 --nx=500 --niter=300 --nout=50 -->
+<!-- # with the single-node compiler this exact run achieved 6,304,099,682 stencils/s -->
+<!-- At 500^3 after 300 iterations: delta=0.0810363 in 16.3033 sec, running at 2,300,152,619 stencils/s -->
 
-<!-- <\!-- srun --unbuffered --time=1:0:0 --cpus-per-task=32 --mem-per-cpu=3600 --account=... ./shared -nl 1 --nx=500 --niter=300 --nout=50 -\-> -->
-<!-- <\!-- # with the single-node compiler this exact run achieved 17,050,313,884 stencils/s -\-> -->
-<!-- <\!-- At 500^3 after 300 iterations: delta=0.0810363 in 2.61124 sec, running at 14,361,020,743 stencils/s -\-> -->
+<!-- srun --unbuffered --time=1:0:0 --cpus-per-task=32 --mem-per-cpu=3600 --account=... ./shared -nl 1 --nx=500 --niter=300 --nout=50 -->
+<!-- # with the single-node compiler this exact run achieved 17,050,313,884 stencils/s -->
+<!-- At 500^3 after 300 iterations: delta=0.0810363 in 2.61124 sec, running at 14,361,020,743 stencils/s -->
 
-<!-- <\!-- srun --unbuffered --time=1:0:0 --cpus-per-task=192 --mem=0 --account=... ./shared -nl 1 --nx=500 --niter=300 --nout=50 -\-> -->
-<!-- <\!-- # with the single-node compiler this exact run achieved 31,002,471,103 stencils/s -\-> -->
-<!-- <\!-- At 500^3 after 300 iterations: delta=0.0810363 in 1.20447 sec, running at 31,134,103,300 stencils/s -\-> -->
+<!-- srun --unbuffered --time=1:0:0 --cpus-per-task=192 --mem=0 --account=... ./shared -nl 1 --nx=500 --niter=300 --nout=50 -->
+<!-- # with the single-node compiler this exact run achieved 31,002,471,103 stencils/s -->
+<!-- At 500^3 after 300 iterations: delta=0.0810363 in 1.20447 sec, running at 31,134,103,300 stencils/s -->
 
-<!-- ```sh -->
-<!-- # single-locale compiler -->
-<!-- srun --unbuffered --time=1:0:0 --cpus-per-task=192 --mem=0 --account=def-razoumov-ac ./shared --nx=2000 --niter=300 --nout=10 -->
-<!-- srun: job 6995079 queued and waiting for resources -->
-<!-- At 2000^3 after 300 iterations: delta=0.0810363 in 96.7615 sec, running at 24,803,265,920 stencils/s -->
-<!-- CPU Efficiency: 92.74% of 05:32:48 core-walltime -->
-<!-- Memory Efficiency: 15.99% of 750.00 GB (750.00 GB/node) -->
+```sh
+# single-locale compiler
+srun --unbuffered --time=1:0:0 --cpus-per-task=192 --mem=0 --account=def-razoumov-ac ./shared --nx=2000 --niter=300 --nout=10
+srun: job 6995079 queued and waiting for resources
+At 2000^3 after 300 iterations: delta=0.0810363 in 96.7615 sec, running at 24,803,265,920 stencils/s
+CPU Efficiency: 92.74% of 05:32:48 core-walltime
+Memory Efficiency: 15.99% of 750.00 GB (750.00 GB/node)
 
-<!-- # multi-locale compiler -->
-<!-- srun --unbuffered --time=1:0:0 --cpus-per-task=192 --mem=0 --account=def-razoumov-ac ./shared -nl 1 --nx=2000 --niter=300 --nout=10 -->
-<!-- srun: job 6994431 queued and waiting for resources -->
-<!-- At 2000^3 after 300 iterations: delta=0.0810363 in 96.546 sec, running at 24,858,606,318 stencils/s -->
-<!-- CPU Efficiency: 93.13% of 05:29:36 core-walltime -->
-<!-- Memory Efficiency: 16.03% of 750.00 GB (750.00 GB/node) -->
-<!-- ``` -->
-
+# multi-locale compiler
+srun --unbuffered --time=1:0:0 --cpus-per-task=192 --mem=0 --account=def-razoumov-ac ./shared -nl 1 --nx=2000 --niter=300 --nout=10
+srun: job 6994431 queued and waiting for resources
+At 2000^3 after 300 iterations: delta=0.0810363 in 96.546 sec, running at 24,858,606,318 stencils/s
+CPU Efficiency: 93.13% of 05:29:36 core-walltime
+Memory Efficiency: 16.03% of 750.00 GB (750.00 GB/node)
+```
+:::
 
 
 
@@ -1017,14 +1031,17 @@ Here are the changes to `singleLocale.chpl` to make it distributed:
 > var T, Tnew: [largerMesh] real;   // a block-distributed array of temperatures
 ```
 
+There is one more change we need to make, but I'll intentionally leave it out for now.
+
 ::: {style="text-align: center;"}
 ![BlockDist in 2D.](/fig/grid2.png){width=80%}
 :::
 
-- `BlockDist` allocates the exact size for the subdomain on each locale
-- it caches communication
+1. `BlockDist` allocates the exact size for the subdomain on each locale, and
+1. it caches communication.
 
-Here is the complete distributed-memory code (contains a deliberate error, save it as `block.chpl`):
+Here is the complete distributed-memory code (recall that it contains a deliberate error) -- save it as
+`block.chpl`:
 
 ```chpl
 use Time, BlockDist;
@@ -1181,7 +1198,7 @@ or
 <!-- At 1700^3 after 10 iterations: delta=2.29059 in 192.018 sec, running at 255_861_504 stencils/s, used 55.63% memory -->
 <!-- ``` -->
 
-First, let's run the code at a small scale across four nodes:
+With this correction in place, let's run the code at a small scale across four nodes:
 
 ```sh
 # earlier serial run
@@ -1222,6 +1239,31 @@ Memory Efficiency: 46.77% of 2.93 TB (750.00 GB/node)
 : Serial code performance in Mstencils/s on Fir's 4 full nodes {#tbl-widths tbl-colwidths="[20,20,20]"}
 
 At scale the block-decomposed parallel code runs so much slower ...
+
+### Profiling
+
+At this point, we can use Chapel's `CommDiagnostics` module to identify communication bottlenecks. It operates
+at the Chapel communication / runtime layer across locales and works with any domain distribution, including
+`BlockDist`. In your code, you could add something like:
+
+```chpl
+use CommDiagnostics;
+startCommDiagnostics();
+...
+stopCommDiagnostics();
+printCommDiagnosticsTable();
+```
+
+It will generate a table, in which for each locale it'll report the *counts* (but not the bytes or
+communication time) for such operations as <font style="color:blue">remote reads and writes</font> and <font
+style="color:blue">remote task execution</font>. High *get counts* inside a stencil loop will indicate
+fine-grained remote reads across boundary/ghost cells.
+
+To minimize these, for a tightly coupled stencil calculation we need to switch from `BlockDist` to
+`StencilDist`.
+
+
+
 
 
 
@@ -1409,7 +1451,6 @@ At 3000^3 after 10 iterations: delta=2.29059 in 3.24749 sec, running at 83,141,1
 At 4000^3 after 10 iterations: delta=2.29059 in 7.38194 sec, running at 86,698,064,912 stencils/s
 CPU Efficiency: 3.20% of 5-16:32:00 core-walltime
 Memory Efficiency: 24.63% of 2.93 TB (750.00 GB/node)
-
 At 5000^3 after 10 iterations: delta=2.29059 in 14.1578 sec, running at 88,290,410,185 stencils/s
 CPU Efficiency: 7.54% of 5-08:38:24 core-walltime
 Memory Efficiency: 47.80% of 2.93 TB (750.00 GB/node)
@@ -1471,6 +1512,7 @@ Here are the two codes side by side, with all comments removed:
 <!-- text = re.sub(pattern, lambda m: '' if m[0].startswith('//') else m[0], text) -->
 <!-- sys.stdout.write(text) -->
 <!-- PY -->
+<!-- >>> make cosmetic edits to 111.c -->
 <!-- magick -background white -font "/System/Library/Fonts/Menlo.ttc" -fill black -pointsize 12 -size 800x caption:@111.c -bordercolor white -border 20 a1.png -->
 <!-- magick a1.png -crop 100%x94%+0+0 +repage a1.png -->
 
@@ -1481,6 +1523,7 @@ Here are the two codes side by side, with all comments removed:
 <!-- text = re.sub(pattern, lambda m: '' if m[0].startswith('//') else m[0], text) -->
 <!-- sys.stdout.write(text) -->
 <!-- PY -->
+<!-- >>> make cosmetic edits to 111.chpl -->
 <!-- magick -background white -font "/System/Library/Fonts/Menlo.ttc" -fill black -pointsize 12 -size 800x caption:@111.chpl -bordercolor white -border 20 a2.png -->
 <!-- magick a2.png -crop 90%x92%+0+0 +repage a2.png -->
 
@@ -1505,9 +1548,11 @@ Here are the two codes side by side, with all comments removed:
 - [Optimizing performance of Chapel programs](https://chapel-lang.org/docs/technotes/optimization.html){target="_blank"}
 - [StencilDist documentation](https://chapel-lang.org/docs/modules/dists/StencilDist.html){target="_blank"}
 
-<!-- - my discussion thread "Distributed code performance" https://chapel.discourse.group/t/distributed-code-performance/52244 -->
-<!-- - my write-up with shared code https://github.com/razoumov/performance and `~/training/performance` -->
-<!-- - my messages to Engin https://www.linkedin.com/messaging/thread/2-N2IyYzM5MDItZWI0Ni00NjA4LTg1ZGQtZGNhODAwNjViZmQxXzAxMA==/ -->
+::: {.content-hidden}
+- my discussion thread "Distributed code performance" https://chapel.discourse.group/t/distributed-code-performance/52244
+- my write-up with shared code https://github.com/razoumov/performance and `~/training/performance`
+- my messages to Engin https://www.linkedin.com/messaging/thread/2-N2IyYzM5MDItZWI0Ni00NjA4LTg1ZGQtZGNhODAwNjViZmQxXzAxMA==/
+:::
 
 
 
@@ -1522,7 +1567,7 @@ Here are the two codes side by side, with all comments removed:
 
 
 
-<!--
+::: {.content-hidden}
 ## Compare C+MPI to distributed-memory Chapel code
 
 
@@ -1599,6 +1644,7 @@ At 200000x200000 after 10 iterations: delta=1.943 in 2.82762 2.83745 2.84358 2.8
 
 - loop over a local range/domain/array: runs locally, reads locally, writes distributed
 - loop over a distributed range/domain/array: runs distributed, reads distributed, writes distributed
+:::
 
 
 
@@ -1608,10 +1654,7 @@ At 200000x200000 after 10 iterations: delta=1.943 in 2.82762 2.83745 2.84358 2.8
 
 
 
-
-
-# Other
-
+::: {.content-hidden}
 ## Engin's ChapelCon'25 example
 
 ```sh
@@ -1676,6 +1719,7 @@ Engin's runs:
 serial, 1 CPU core, 6.592GB/s
 xdistributed, 48*144=6912 CPU cores, 974.38GB/s => 2% parallel efficiency
 ```
+:::
 
 
 
@@ -1686,31 +1730,28 @@ xdistributed, 48*144=6912 CPU cores, 974.38GB/s => 2% parallel efficiency
 
 
 
+<!-- srun --unbuffered --time=1:0:0 --mem-per-cpu=3600 --nodes=1 --cpus-per-task=4 ./distributed -nl 1 -->
+<!-- At 650x650 after 7750 iterations: delta=0.00199985 in 111.865 110.717 seconds -->
 
-srun --unbuffered --time=1:0:0 --mem-per-cpu=3600 --nodes=1 --cpus-per-task=4 ./distributed -nl 1
-At 650x650 after 7750 iterations: delta=0.00199985 in 111.865 110.717 seconds
-
-salloc --time=1:0:0 --mem-per-cpu=3600 --nodes=2 --cpus-per-task=4
-./distributed -nl 2
-At 650x650 after 7750 iterations: delta=0.00199985 in 217.561 229.267 seconds
-
+<!-- salloc --time=1:0:0 --mem-per-cpu=3600 --nodes=2 --cpus-per-task=4 -->
+<!-- ./distributed -nl 2 -->
+<!-- At 650x650 after 7750 iterations: delta=0.00199985 in 217.561 229.267 seconds -->
 
 
 
+<!-- cp parallelSolver.chpl 111.chpl -->
+<!-- edit 111.chpl -->
+<!-- remove blockDist -->
+<!-- chpl --fast 111.chpl -o parallelSolver -->
+<!-- sbatch distributed_chapel.sh -->
+<!-- 1 node, 4 cores per node: At 650x650 after 7750 iterations: delta=0.00199985 in 24.9557 seconds -->
+<!-- 1 node, 1 core per node: At 650x650 after 7750 iterations: delta=0.00199985 in 43.6533 43.147 seconds -->
+
+<!-- slow: for (i,j) in {1..rows,1..cols} {...} -->
+<!-- fast: forall (i,j) in {1..rows,1..cols} with (max reduce delta) {...} - even when run on a single CPU core -->
 
 
-cp parallelSolver.chpl 111.chpl
-edit 111.chpl
-remove blockDist
-chpl --fast 111.chpl -o parallelSolver
-sbatch distributed_chapel.sh
-1 node, 4 cores per node: At 650x650 after 7750 iterations: delta=0.00199985 in 24.9557 seconds
-1 node, 1 core per node: At 650x650 after 7750 iterations: delta=0.00199985 in 43.6533 43.147 seconds
-
-slow: for (i,j) in {1..rows,1..cols} {...}
-fast: forall (i,j) in {1..rows,1..cols} with (max reduce delta) {...} - even when run on a single CPU core
-```
-
+::: {.content-hidden}
 ## Help
 
 Your message wasn't delivered to "Kayraklioglu, Engin" engin@hpe.com because the address couldn't be found, or is unable to receive mail.
@@ -1761,9 +1802,14 @@ Thank you,
 --
 Alex Razoumov
 Simon Fraser University
+:::
 
 
 
+
+
+
+::: {.content-hidden}
 ## 2026-Jul-16 Chapel funding update from Brad Chamberlain:
 
 Following up on this announcement from April, I wanted to report that while we've received lots of good
@@ -1781,5 +1827,4 @@ committee as it has been.
 
 In the meantime, we are still working on Chapel daily and supporting user issues as they come in, so don't be
 shy about reaching out with questions, problems, and requests if you have them.
-
--->
+:::
