@@ -331,7 +331,11 @@ window.Quarto = {
   <ul>
   <li><a href="#todays-outline" id="toc-todays-outline" class="nav-link active" data-scroll-target="#todays-outline">Today’s outline</a></li>
   <li><a href="#problem-description" id="toc-problem-description" class="nav-link" data-scroll-target="#problem-description">Problem description</a></li>
-  <li><a href="#traditional-cmpi" id="toc-traditional-cmpi" class="nav-link" data-scroll-target="#traditional-cmpi">Traditional C+MPI</a></li>
+  <li><a href="#traditional-cmpi" id="toc-traditional-cmpi" class="nav-link" data-scroll-target="#traditional-cmpi">Traditional C+MPI</a>
+  <ul class="collapse">
+  <li><a href="#serial-runs" id="toc-serial-runs" class="nav-link" data-scroll-target="#serial-runs">Serial runs</a></li>
+  <li><a href="#parallel-runs" id="toc-parallel-runs" class="nav-link" data-scroll-target="#parallel-runs">Parallel runs</a></li>
+  </ul></li>
   <li><a href="#serial-chapel" id="toc-serial-chapel" class="nav-link" data-scroll-target="#serial-chapel">Serial Chapel</a>
   <ul class="collapse">
   <li><a href="#max-reduction" id="toc-max-reduction" class="nav-link" data-scroll-target="#max-reduction">Max reduction</a></li>
@@ -711,7 +715,6 @@ T^n_{i,j,k+1}+T^n_{i,j,k-1}
 <li>As we throw more hardware at the problem, this number should scale up linearly if all goes well.</li>
 <li>It should stay constant on a fixed set of CPU cores, independently of the grid size, or the number of timesteps, and ideally of the programming language.</li>
 </ul>
-<p>Let’s run this code in serial on a cluster:</p>
 <!-- ```sh -->
 <!-- mpicc -O2 01-original.c -o parallel -->
 <!-- srun --unbuffered --time=1:0:0 --mem-per-cpu=3600 ./parallel -->
@@ -732,15 +735,18 @@ T^n_{i,j,k+1}+T^n_{i,j,k-1}
 <i class="callout-icon"></i>
 </div>
 <div class="callout-title-container flex-fill">
-<span class="screen-reader-only">Note</span>Running parallel code
+<span class="screen-reader-only">Note</span>Running code
 </div>
 </div>
 <div class="callout-body-container callout-body">
-<p>When running this code, choose <code>salloc</code>, <code>sbatch</code>, or <code>srun</code> based on the situation; each has its pros and cons. For example, the command below shows typical flags I might use:</p>
+<p>When running code, choose <code>salloc</code>, <code>sbatch</code>, or <code>srun</code> based on the situation; each has its pros and cons. For example, the command below shows typical flags I might use:</p>
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb3"><pre class="sourceCode sh code-with-copy"><code class="sourceCode bash"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="ex">srun</span> <span class="at">--unbuffered</span> <span class="at">--time</span><span class="op">=</span>1:0:0 <span class="at">--mem-per-cpu</span><span class="op">=</span>3600 ./threeDimensional</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <p>Don’t copy it blindly. I run the code several times below, so requesting one hour for each run would be excessive, and you would probably want to pack several short runs into a single Slurm job. The <code>srun</code> command is illustrative, not a literal instruction.</p>
 </div>
 </div>
+<section id="serial-runs" class="level3">
+<h3 class="anchored" data-anchor-id="serial-runs">Serial runs</h3>
+<p>Let’s run this code in serial on Fir:</p>
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb4"><pre class="sourceCode sh code-with-copy"><code class="sourceCode bash"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="bu">cd</span> stencil</span>
 <span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a><span class="ex">mpicc</span> <span class="at">-O2</span> threeDimensional.c <span class="at">-o</span> threeDimensional</span>
 <span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a><span class="ex">srun</span> <span class="at">--unbuffered</span> <span class="at">--time</span><span class="op">=</span>1:0:0 <span class="at">--mem-per-cpu</span><span class="op">=</span>3600 ./threeDimensional</span>
@@ -758,7 +764,7 @@ At 50^3 after 1791 iterations: delta=1.999012e-03 in 0.365023 sec, running at 61
 At 100^3 after 4499 iterations: delta=1.999374e-03 in 7.627444 sec, running at 589,843,720 stencils/s
 At 500^3 after 12160 iterations: delta=1.999991e-03 in 3389.347329 sec, running at 448,463,923 stencils/s</code></pre>
 <p>We see roughly the same performance, although there is a drop at higher resolutions due to having to allocate and access larger arrays, and – maybe – due to failing SIMD vectorization (e.g.&nbsp;conditionals inside loops) for larger arrays. We’ll address the latter issue soon.</p>
-<p>At a fixed resolution, play in serial with the number of steps:</p>
+<p>At a fixed resolution, we can vary the number of steps:</p>
 <!-- ```output -->
 <!-- sfupython -->
 <!-- At 500^3 after 10 iterations: delta=2.290586e+00 in 6.706685 sec, running at 186_381_209 stencils/s -->
@@ -770,7 +776,10 @@ At 500^3 after 100 iterations: delta=2.427930e-01 in 26.834820 sec, running at 4
 At 500^3 after 1000 iterations: delta=2.431287e-02 in 293.506714 sec, running at 425,884,635 stencils/s
 At 500^3 after 10000 iterations: delta=2.431879e-03 in 2754.711330 sec, running at 453,768,054 stencils/s</code></pre>
 <p>With more steps, the relative overhead of starting / stopping the calculation gets smaller, although there is some runtime variation.</p>
-<p>Try parallel runs with <code>--mem-per-cpu=3600 --nodes=4 --tasks-per-node=192</code>, i.e.&nbsp;using 4 full Fir nodes (768 CPU cores):</p>
+</section>
+<section id="parallel-runs" class="level3">
+<h3 class="anchored" data-anchor-id="parallel-runs">Parallel runs</h3>
+<p>Next, we try parallel runs with <code>--mem-per-cpu=3600 --nodes=4 --tasks-per-node=192</code>, i.e.&nbsp;using 4 full Fir nodes (768 CPU cores):</p>
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb7"><pre class="sourceCode sh code-with-copy"><code class="sourceCode bash"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="bu">cd</span> ~/chapel/stencil <span class="kw">&amp;&amp;</span> <span class="fu">make</span> clean</span>
 <span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a><span class="ex">mpicc</span> <span class="at">-O2</span> 02-threeDimensional.c <span class="at">-o</span> threeDimensional</span>
 <span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a><span class="ex">sbatch</span> runc-fir.sh</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
@@ -795,7 +804,8 @@ At 5400^3 after 10 iterations: delta=2.290586e+00 in 23.461213 sec, running at 6
 At 5600^3 after 10 iterations: delta=2.290586e+00 in 26.312814 sec, running at 66,741,626,146 stencils/s
 Memory Efficiency: 74.53% of 2.93 TB (750.00 GB/node)</code></pre>
 <p>This makes sense: at <span class="math inline">\(5600^3\)</span> we allocate two large (T, Tnew) double-precision arrays, which would take <span class="math inline">\(5600^3\times 8\times 2/(1024^2\times 768)\approx 3489\)</span>MB per core, not counting the MPI buffers and other smaller variables.</p>
-<p>On 768 CPU cores the calculation ran ~147X faster than in serial, i.e.&nbsp;there is a significant overhead with MPI communication in this <em>tightly coupled problem</em>. Considering that our C+MPI code has been tested a lot and uses industry-standard techniques for 3D domain decomposition and ghost zone communication, we’ll treat these latest runs as a gold reference when benchmarking other implementations.</p>
+<p>On 768 CPU cores the calculation ran ~147X faster than in serial, i.e.&nbsp;there is a significant overhead with MPI communication in this <em>tightly coupled problem</em>. Our C+MPI code has been extensively tested and uses industry-standard techniques for 3D domain decomposition and ghost-zone communication. We’ll use these latest runs as the <u>gold-standard reference</u> when benchmarking other implementations.</p>
+</section>
 </section>
 <section id="serial-chapel" class="level2">
 <h2 class="anchored" data-anchor-id="serial-chapel">Serial Chapel</h2>
@@ -946,7 +956,7 @@ At 500^3 after 12160 iterations: delta=0.00199999 in 5096.24 sec, running at 298
 </section>
 <section id="faster-code" class="level3">
 <h3 class="anchored" data-anchor-id="faster-code">Faster code</h3>
-<p>Here is the new serial code <code>serial.chpl</code>:</p>
+<p>Here is the updated serial code <code>serial.chpl</code>:</p>
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb17"><pre class="sourceCode chpl code-with-copy"><code class="sourceCode chapel"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a><span class="kw">use</span> Time;</span>
 <span id="cb17-2"><a href="#cb17-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb17-3"><a href="#cb17-3" aria-hidden="true" tabindex="-1"></a><span class="kw">config</span> <span class="kw">const</span> nx = <span class="dv">500</span>, ny = nx, nz = nx, niter = <span class="dv">10</span>, nout = <span class="dv">10</span>, tolerance = <span class="fl">0.002</span>;</span>
@@ -1084,22 +1094,26 @@ At 500^3 after 300 iterations: delta=0.0810363 in 45.37 sec, running at 826,537,
 <span id="cb19-2"><a href="#cb19-2" aria-hidden="true" tabindex="-1"></a><span class="op">&lt;</span>   for <span class="kw">(</span><span class="ex">i,j,k</span><span class="kw">)</span> <span class="er">in</span> <span class="dt">{1..nx</span><span class="op">,</span><span class="dt">1..ny</span><span class="op">,</span><span class="dt">1..nz}</span> {</span>
 <span id="cb19-3"><a href="#cb19-3" aria-hidden="true" tabindex="-1"></a><span class="ex">---</span></span>
 <span id="cb19-4"><a href="#cb19-4" aria-hidden="true" tabindex="-1"></a><span class="op">&gt;</span>   forall <span class="kw">(</span><span class="ex">i,j,k</span><span class="kw">)</span> <span class="er">in</span> <span class="dt">{1..nx</span><span class="op">,</span><span class="dt">1..ny</span><span class="op">,</span><span class="dt">1..nz}</span> with <span class="er">(</span><span class="ex">max</span> reduce delta<span class="kw">)</span> <span class="kw">{</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<p>and save the parallel version as <code>singleLocale.chpl</code>. We’ll use the same single-locale compiler:</p>
+<p>and save the parallel version as <code>singleLocale.chpl</code>. We’ll use the same single-locale compiler and will try scaling out to more cores on the same node:</p>
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb20"><pre class="sourceCode sh code-with-copy"><code class="sourceCode bash"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a><span class="bu">source</span> ~/startSingleLocale.sh</span>
 <span id="cb20-2"><a href="#cb20-2" aria-hidden="true" tabindex="-1"></a><span class="ex">chpl</span> <span class="at">--fast</span> singleLocale.chpl <span class="at">-o</span> shared</span>
 <span id="cb20-3"><a href="#cb20-3" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb20-4"><a href="#cb20-4" aria-hidden="true" tabindex="-1"></a><span class="ex">srun</span> <span class="at">--unbuffered</span> <span class="at">--time</span><span class="op">=</span>1:0:0 <span class="at">--mem-per-cpu</span><span class="op">=</span>3600 <span class="at">--account</span><span class="op">=</span>... ./shared <span class="at">--nx</span><span class="op">=</span>500 <span class="at">--niter</span><span class="op">=</span>300 <span class="at">--nout</span><span class="op">=</span>50</span>
-<span id="cb20-5"><a href="#cb20-5" aria-hidden="true" tabindex="-1"></a><span class="ex">At</span> 500^3 after 300 iterations: delta=0.0810363 in 43.1899 sec, running at 868,259,455 stencils/s</span>
-<span id="cb20-6"><a href="#cb20-6" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb20-7"><a href="#cb20-7" aria-hidden="true" tabindex="-1"></a><span class="ex">srun</span> <span class="at">--unbuffered</span> <span class="at">--time</span><span class="op">=</span>1:0:0 <span class="at">--cpus-per-task</span><span class="op">=</span>8 <span class="at">--mem-per-cpu</span><span class="op">=</span>3600 <span class="at">--account</span><span class="op">=</span>... ./shared <span class="at">--nx</span><span class="op">=</span>500 <span class="at">--niter</span><span class="op">=</span>300 <span class="at">--nout</span><span class="op">=</span>50</span>
-<span id="cb20-8"><a href="#cb20-8" aria-hidden="true" tabindex="-1"></a><span class="ex">At</span> 500^3 after 300 iterations: delta=0.0810363 in 5.94851 sec, running at 6,304,099,682 stencils/s</span>
-<span id="cb20-9"><a href="#cb20-9" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb20-10"><a href="#cb20-10" aria-hidden="true" tabindex="-1"></a><span class="ex">srun</span> <span class="at">--unbuffered</span> <span class="at">--time</span><span class="op">=</span>1:0:0 <span class="at">--cpus-per-task</span><span class="op">=</span>32 <span class="at">--mem-per-cpu</span><span class="op">=</span>3600 <span class="at">--account</span><span class="op">=</span>... ./shared <span class="at">--nx</span><span class="op">=</span>500 <span class="at">--niter</span><span class="op">=</span>300 <span class="at">--nout</span><span class="op">=</span>50</span>
-<span id="cb20-11"><a href="#cb20-11" aria-hidden="true" tabindex="-1"></a><span class="ex">At</span> 500^3 after 300 iterations: delta=0.0810363 in 2.19937 sec, running at 17,050,313,884 stencils/s</span>
-<span id="cb20-12"><a href="#cb20-12" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb20-13"><a href="#cb20-13" aria-hidden="true" tabindex="-1"></a><span class="ex">srun</span> <span class="at">--unbuffered</span> <span class="at">--time</span><span class="op">=</span>1:0:0 <span class="at">--cpus-per-task</span><span class="op">=</span>192 <span class="at">--mem</span><span class="op">=</span>0 <span class="at">--account</span><span class="op">=</span>... ./shared <span class="at">--nx</span><span class="op">=</span>500 <span class="at">--niter</span><span class="op">=</span>300 <span class="at">--nout</span><span class="op">=</span>50</span>
-<span id="cb20-14"><a href="#cb20-14" aria-hidden="true" tabindex="-1"></a><span class="ex">At</span> 500^3 after 300 iterations: delta=0.0810363 in 1.20958 sec, running at 31,002,471,103 stencils/s</span>
-<span id="cb20-15"><a href="#cb20-15" aria-hidden="true" tabindex="-1"></a><span class="ex">Memory</span> Efficiency: 0.27% of 750.00 GB <span class="er">(</span><span class="ex">750.00</span> GB/node<span class="kw">)</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb20-4"><a href="#cb20-4" aria-hidden="true" tabindex="-1"></a><span class="co"># 1 core</span></span>
+<span id="cb20-5"><a href="#cb20-5" aria-hidden="true" tabindex="-1"></a><span class="ex">srun</span> <span class="at">--unbuffered</span> <span class="at">--time</span><span class="op">=</span>1:0:0 <span class="at">--mem-per-cpu</span><span class="op">=</span>3600 <span class="at">--account</span><span class="op">=</span>... ./shared <span class="at">--nx</span><span class="op">=</span>500 <span class="at">--niter</span><span class="op">=</span>300 <span class="at">--nout</span><span class="op">=</span>50</span>
+<span id="cb20-6"><a href="#cb20-6" aria-hidden="true" tabindex="-1"></a><span class="ex">At</span> 500^3 after 300 iterations: delta=0.0810363 in 43.1899 sec, running at 868,259,455 stencils/s</span>
+<span id="cb20-7"><a href="#cb20-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb20-8"><a href="#cb20-8" aria-hidden="true" tabindex="-1"></a><span class="co"># 8 cores</span></span>
+<span id="cb20-9"><a href="#cb20-9" aria-hidden="true" tabindex="-1"></a><span class="ex">srun</span> <span class="at">--unbuffered</span> <span class="at">--time</span><span class="op">=</span>1:0:0 <span class="at">--cpus-per-task</span><span class="op">=</span>8 <span class="at">--mem-per-cpu</span><span class="op">=</span>3600 <span class="at">--account</span><span class="op">=</span>... ./shared <span class="at">--nx</span><span class="op">=</span>500 <span class="at">--niter</span><span class="op">=</span>300 <span class="at">--nout</span><span class="op">=</span>50</span>
+<span id="cb20-10"><a href="#cb20-10" aria-hidden="true" tabindex="-1"></a><span class="ex">At</span> 500^3 after 300 iterations: delta=0.0810363 in 5.94851 sec, running at 6,304,099,682 stencils/s</span>
+<span id="cb20-11"><a href="#cb20-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb20-12"><a href="#cb20-12" aria-hidden="true" tabindex="-1"></a><span class="co"># 32 cores</span></span>
+<span id="cb20-13"><a href="#cb20-13" aria-hidden="true" tabindex="-1"></a><span class="ex">srun</span> <span class="at">--unbuffered</span> <span class="at">--time</span><span class="op">=</span>1:0:0 <span class="at">--cpus-per-task</span><span class="op">=</span>32 <span class="at">--mem-per-cpu</span><span class="op">=</span>3600 <span class="at">--account</span><span class="op">=</span>... ./shared <span class="at">--nx</span><span class="op">=</span>500 <span class="at">--niter</span><span class="op">=</span>300 <span class="at">--nout</span><span class="op">=</span>50</span>
+<span id="cb20-14"><a href="#cb20-14" aria-hidden="true" tabindex="-1"></a><span class="ex">At</span> 500^3 after 300 iterations: delta=0.0810363 in 2.19937 sec, running at 17,050,313,884 stencils/s</span>
+<span id="cb20-15"><a href="#cb20-15" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb20-16"><a href="#cb20-16" aria-hidden="true" tabindex="-1"></a><span class="co"># 192 cores (full node)</span></span>
+<span id="cb20-17"><a href="#cb20-17" aria-hidden="true" tabindex="-1"></a><span class="ex">srun</span> <span class="at">--unbuffered</span> <span class="at">--time</span><span class="op">=</span>1:0:0 <span class="at">--cpus-per-task</span><span class="op">=</span>192 <span class="at">--mem</span><span class="op">=</span>0 <span class="at">--account</span><span class="op">=</span>... ./shared <span class="at">--nx</span><span class="op">=</span>500 <span class="at">--niter</span><span class="op">=</span>300 <span class="at">--nout</span><span class="op">=</span>50</span>
+<span id="cb20-18"><a href="#cb20-18" aria-hidden="true" tabindex="-1"></a><span class="ex">At</span> 500^3 after 300 iterations: delta=0.0810363 in 1.20958 sec, running at 31,002,471,103 stencils/s</span>
+<span id="cb20-19"><a href="#cb20-19" aria-hidden="true" tabindex="-1"></a><span class="ex">Memory</span> Efficiency: 0.27% of 750.00 GB <span class="er">(</span><span class="ex">750.00</span> GB/node<span class="kw">)</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <!-- srun --unbuffered --time=1:0:0 --mem-per-cpu=3600 ./shared --niter=5000 --nx=100 --nout=500 -->
 <!-- At 100^3 after 4499 iterations: delta=0.00199937 in 28.3124 sec, running at 158_905_430 stencils/s -->
 <!-- srun --unbuffered --time=1:0:0 --cpus-per-task=2 --mem-per-cpu=3600 ./shared --niter=5000 --nx=100 --nout=500 -->
@@ -1112,7 +1126,7 @@ At 500^3 after 300 iterations: delta=0.0810363 in 45.37 sec, running at 826,537,
 <!-- At 500^3 after 300 iterations: delta=0.0810363 in 262.212 sec, running at 143_013_863 stencils/s -->
 <!-- srun --unbuffered --time=1:0:0 --cpus-per-task=8 --mem-per-cpu=3600 ./shared --niter=300 --nx=500 --nout=500 -->
 <!-- At 500^3 after 300 iterations: delta=0.0810363 in 38.3043 sec, running at 979_002_894 stencils/s -->
-<p>Our parallel scaling is excellent! However, memory usage is terrible … Let’s try scaling up to a resolution of <span class="math inline">\(3500^3\)</span>, which should use most of the node’s memory:</p>
+<p>Our parallel scaling is Ok: 36X speedup on 192 cores. However, memory usage is terrible … Let’s try scaling up to a resolution of <span class="math inline">\(3500^3\)</span>, which should use most of the node’s memory:</p>
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb21"><pre class="sourceCode sh code-with-copy"><code class="sourceCode bash"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a><span class="ex">srun</span> <span class="at">--unbuffered</span> <span class="at">--time</span><span class="op">=</span>1:0:0 <span class="at">--cpus-per-task</span><span class="op">=</span>192 <span class="at">--mem</span><span class="op">=</span>0 <span class="at">--account</span><span class="op">=</span>... ./shared <span class="at">--nx</span><span class="op">=</span>3500 <span class="at">--niter</span><span class="op">=</span>100 <span class="at">--nout</span><span class="op">=</span>10</span>
 <span id="cb21-2"><a href="#cb21-2" aria-hidden="true" tabindex="-1"></a><span class="ex">srun:</span> job 6989610 queued and waiting for resources</span>
 <span id="cb21-3"><a href="#cb21-3" aria-hidden="true" tabindex="-1"></a><span class="ex">At</span> 3500^3 after 100 iterations: delta=0.242793 in 171.399 sec, running at 25,014,746,594 stencils/s</span>
@@ -1124,6 +1138,7 @@ At 500^3 after 300 iterations: delta=0.0810363 in 45.37 sec, running at 826,537,
 <!-- At 650x650 after 7750 iterations: delta=0.00199985 in 17.3043 17.0005 seconds -->
 <!-- srun --unbuffered --time=1:0:0 --cpus-per-task=4 --mem-per-cpu=3600 ./shared -nl 1 -->
 <!-- At 650x650 after 7750 iterations: delta=0.00199985 in 13.8944 seconds -->
+<p>We maximized both CPU and memory utilization.</p>
 </section>
 <section id="distributed-memory-code" class="level2">
 <h2 class="anchored" data-anchor-id="distributed-memory-code">Distributed-memory code</h2>
@@ -1207,11 +1222,12 @@ some overhead. -->
 <span id="cb24-2"><a href="#cb24-2" aria-hidden="true" tabindex="-1"></a><span class="fu">make</span> clean</span>
 <span id="cb24-3"><a href="#cb24-3" aria-hidden="true" tabindex="-1"></a><span class="ex">chpl</span> <span class="at">--fast</span> block.chpl</span>
 <span id="cb24-4"><a href="#cb24-4" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb24-5"><a href="#cb24-5" aria-hidden="true" tabindex="-1"></a><span class="co"># earlier run</span></span>
+<span id="cb24-5"><a href="#cb24-5" aria-hidden="true" tabindex="-1"></a><span class="co"># earlier serial run</span></span>
 <span id="cb24-6"><a href="#cb24-6" aria-hidden="true" tabindex="-1"></a><span class="co"># srun --unbuffered --time=1:0:0 --mem-per-cpu=3600 --account=... ./shared --nx=500 --niter=300 --nout=50</span></span>
 <span id="cb24-7"><a href="#cb24-7" aria-hidden="true" tabindex="-1"></a><span class="co"># At 500^3 after 300 iterations: delta=0.0810363 in 43.1899 sec, running at 868,259,455 stencils/s</span></span>
-<span id="cb24-8"><a href="#cb24-8" aria-hidden="true" tabindex="-1"></a><span class="ex">srun</span> <span class="at">--unbuffered</span> <span class="at">--time</span><span class="op">=</span>1:0:0 <span class="at">--mem-per-cpu</span><span class="op">=</span>3600 <span class="at">--account</span><span class="op">=</span>... ./block <span class="at">-nl</span> 1 <span class="at">--nx</span><span class="op">=</span>500 <span class="at">--niter</span><span class="op">=</span>300 <span class="at">--nout</span><span class="op">=</span>50</span>
-<span id="cb24-9"><a href="#cb24-9" aria-hidden="true" tabindex="-1"></a><span class="ex">At</span> 500^3 after 300 iterations: delta=0.0810363 in 598.24 sec, running at 62,683,891 stencils/s</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb24-8"><a href="#cb24-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb24-9"><a href="#cb24-9" aria-hidden="true" tabindex="-1"></a><span class="ex">srun</span> <span class="at">--unbuffered</span> <span class="at">--time</span><span class="op">=</span>1:0:0 <span class="at">--mem-per-cpu</span><span class="op">=</span>3600 <span class="at">--account</span><span class="op">=</span>... ./block <span class="at">-nl</span> 1 <span class="at">--nx</span><span class="op">=</span>500 <span class="at">--niter</span><span class="op">=</span>300 <span class="at">--nout</span><span class="op">=</span>50</span>
+<span id="cb24-10"><a href="#cb24-10" aria-hidden="true" tabindex="-1"></a><span class="ex">At</span> 500^3 after 300 iterations: delta=0.0810363 in 598.24 sec, running at 62,683,891 stencils/s</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <p>That’s quite a drop in performance! I see a similar 12-15X drop on all machines when running the code on a single node, where the distributed arrays are effectively local, and there is <font style="color:blue"><em>no communication …</em></font>. What’s causing this?</p>
 <p><strong>Short answer</strong>: indexing into global partitioned arrays adds a layer of abstraction: we need to determine which locale and local chunk own each index. For small problems, that adds quite a bit of overhead that should go away as we scale up the problem.</p>
 <!-- ```sh -->
@@ -1273,7 +1289,7 @@ some overhead. -->
 <!-- At 1000^3 after 10 iterations: delta=2.29059 in 49.7583 sec, running at 200_971_415 stencils/s, used 11.51% memory -->
 <!-- At 1700^3 after 10 iterations: delta=2.29059 in 192.018 sec, running at 255_861_504 stencils/s, used 55.63% memory -->
 <!-- ``` -->
-<p>With this correction in place, let’s run the code at a small scale across four nodes:</p>
+<p>With this correction in place, let’s run the code at a <u>small scale across four nodes</u>:</p>
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb29"><pre class="sourceCode sh code-with-copy"><code class="sourceCode bash"><span id="cb29-1"><a href="#cb29-1" aria-hidden="true" tabindex="-1"></a><span class="co"># earlier serial run</span></span>
 <span id="cb29-2"><a href="#cb29-2" aria-hidden="true" tabindex="-1"></a><span class="co"># srun --unbuffered --time=1:0:0 --mem-per-cpu=3600 --account=... ./shared --nx=500 --niter=300 --nout=50</span></span>
 <span id="cb29-3"><a href="#cb29-3" aria-hidden="true" tabindex="-1"></a><span class="co"># At 500^3 after 300 iterations: delta=0.0810363 in 43.1899 sec, running at 868,259,455 stencils/s</span></span>
@@ -1283,7 +1299,7 @@ some overhead. -->
 <span id="cb29-7"><a href="#cb29-7" aria-hidden="true" tabindex="-1"></a><span class="ex">CPU</span> Efficiency: 79.86% of 00:16:48 core-walltime</span>
 <span id="cb29-8"><a href="#cb29-8" aria-hidden="true" tabindex="-1"></a><span class="ex">Memory</span> Efficiency: 5.36% of 42.19 GB <span class="er">(</span><span class="ex">3.52</span> GB/core<span class="kw">)</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <p>We can clearly see the parallel speedup but our code still runs slower than the serial code, now with 12 CPU cores.</p>
-<p>To run the code at scale, let’s use all CPU cores on the four nodes, and increase the grid size to saturate their memory as well.</p>
+<p>To run the code at scale, let’s use <u>all CPU cores on the four nodes</u>, and increase the grid size to saturate their memory as well.</p>
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb30"><pre class="sourceCode sh code-with-copy"><code class="sourceCode bash"><span id="cb30-1"><a href="#cb30-1" aria-hidden="true" tabindex="-1"></a><span class="ex">submit</span> with <span class="at">--mem</span><span class="op">=</span>0 <span class="at">--nodes</span><span class="op">=</span>4 <span class="at">--tasks-per-node</span><span class="op">=</span>192</span>
 <span id="cb30-2"><a href="#cb30-2" aria-hidden="true" tabindex="-1"></a><span class="ex">./block</span> <span class="at">-nl</span> <span class="va">$SLURM_NNODES</span> <span class="at">--nx</span><span class="op">=</span>2000</span>
 <span id="cb30-3"><a href="#cb30-3" aria-hidden="true" tabindex="-1"></a><span class="ex">At</span> 2000^3 after 10 iterations: delta=2.29059 in 64.0843 sec, running at 1,248,355,428 stencils/s</span>
@@ -1350,7 +1366,7 @@ Table&nbsp;1: Serial code performance in Mstencils/s on Fir’s 4 full nodes
 <span id="cb31-3"><a href="#cb31-3" aria-hidden="true" tabindex="-1"></a>...</span>
 <span id="cb31-4"><a href="#cb31-4" aria-hidden="true" tabindex="-1"></a>stopCommDiagnostics();</span>
 <span id="cb31-5"><a href="#cb31-5" aria-hidden="true" tabindex="-1"></a>printCommDiagnosticsTable();</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<p>It will generate a table, in which for each locale it’ll report the <em>counts</em> (but not the bytes or communication time) for such operations as <font style="color:blue">remote reads and writes</font> and <font style="color:blue">remote task execution</font>. High <em>get counts</em> inside a stencil loop will indicate fine-grained remote reads across boundary/ghost cells.</p>
+<p>It will generate a table, in which for each locale it’ll report the <em>counts</em> (but not the bytes or communication time) for such operations as <font style="color:blue">remote reads / writes</font> and <font style="color:blue">remote task execution</font>. High <em>get counts</em> inside a stencil loop will indicate fine-grained remote reads across boundary / ghost cells.</p>
 <p>To minimize these, for a tightly coupled stencil calculation we need to switch from <code>BlockDist</code> to <code>StencilDist</code>.</p>
 </section>
 <section id="understanding-stencildist" class="level3">
@@ -1406,19 +1422,19 @@ Table&nbsp;1: Serial code performance in Mstencils/s on Fir’s 4 full nodes
 <span id="cb33-7"><a href="#cb33-7" aria-hidden="true" tabindex="-1"></a>// <span class="kw">this</span> writes into the mesh properly</span>
 <span id="cb33-8"><a href="#cb33-8" aria-hidden="true" tabindex="-1"></a>A[<span class="dv">1</span>..n,<span class="dv">1</span>..n] = <span class="dv">1</span>;</span>
 <span id="cb33-9"><a href="#cb33-9" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb33-10"><a href="#cb33-10" aria-hidden="true" tabindex="-1"></a>// reads <span class="kw">local</span> cells <span class="kw">with</span> fluff whenever possible, otherwise remote cells <span class="kw">with</span> fluff</span>
-<span id="cb33-11"><a href="#cb33-11" aria-hidden="true" tabindex="-1"></a>writeln( A[<span class="dv">0</span>,<span class="dv">0</span>],        A[<span class="dv">1</span>,<span class="dv">1</span>],       A[<span class="dv">5</span>,<span class="dv">5</span>],        A[<span class="dv">8</span>,<span class="dv">8</span>],        A[<span class="dv">9</span>,<span class="dv">9</span>]         );</span>
-<span id="cb33-12"><a href="#cb33-12" aria-hidden="true" tabindex="-1"></a>//       <span class="dv">0</span>=local_fluff  <span class="dv">1</span>=local_mesh  <span class="dv">0</span>=local_fluff  <span class="dv">1</span>=remote_mesh  <span class="dv">0</span>=remote_fluff</span>
-<span id="cb33-13"><a href="#cb33-13" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb33-14"><a href="#cb33-14" aria-hidden="true" tabindex="-1"></a>writeln('---\n', A);   // read the proper mesh</span>
+<span id="cb33-10"><a href="#cb33-10" aria-hidden="true" tabindex="-1"></a>writeln('---\n', A);   // read the proper mesh</span>
+<span id="cb33-11"><a href="#cb33-11" aria-hidden="true" tabindex="-1"></a>// <span class="dv">1</span> <span class="dv">1</span> <span class="dv">1</span> <span class="dv">1</span> <span class="dv">1</span> <span class="dv">1</span> <span class="dv">1</span> <span class="dv">1</span></span>
+<span id="cb33-12"><a href="#cb33-12" aria-hidden="true" tabindex="-1"></a>// <span class="dv">1</span> <span class="dv">1</span> <span class="dv">1</span> <span class="dv">1</span> <span class="dv">1</span> <span class="dv">1</span> <span class="dv">1</span> <span class="dv">1</span></span>
+<span id="cb33-13"><a href="#cb33-13" aria-hidden="true" tabindex="-1"></a>// <span class="dv">1</span> <span class="dv">1</span> <span class="dv">1</span> <span class="dv">1</span> <span class="dv">1</span> <span class="dv">1</span> <span class="dv">1</span> <span class="dv">1</span></span>
+<span id="cb33-14"><a href="#cb33-14" aria-hidden="true" tabindex="-1"></a>// <span class="dv">1</span> <span class="dv">1</span> <span class="dv">1</span> <span class="dv">1</span> <span class="dv">1</span> <span class="dv">1</span> <span class="dv">1</span> <span class="dv">1</span></span>
 <span id="cb33-15"><a href="#cb33-15" aria-hidden="true" tabindex="-1"></a>// <span class="dv">1</span> <span class="dv">1</span> <span class="dv">1</span> <span class="dv">1</span> <span class="dv">1</span> <span class="dv">1</span> <span class="dv">1</span> <span class="dv">1</span></span>
 <span id="cb33-16"><a href="#cb33-16" aria-hidden="true" tabindex="-1"></a>// <span class="dv">1</span> <span class="dv">1</span> <span class="dv">1</span> <span class="dv">1</span> <span class="dv">1</span> <span class="dv">1</span> <span class="dv">1</span> <span class="dv">1</span></span>
 <span id="cb33-17"><a href="#cb33-17" aria-hidden="true" tabindex="-1"></a>// <span class="dv">1</span> <span class="dv">1</span> <span class="dv">1</span> <span class="dv">1</span> <span class="dv">1</span> <span class="dv">1</span> <span class="dv">1</span> <span class="dv">1</span></span>
 <span id="cb33-18"><a href="#cb33-18" aria-hidden="true" tabindex="-1"></a>// <span class="dv">1</span> <span class="dv">1</span> <span class="dv">1</span> <span class="dv">1</span> <span class="dv">1</span> <span class="dv">1</span> <span class="dv">1</span> <span class="dv">1</span></span>
-<span id="cb33-19"><a href="#cb33-19" aria-hidden="true" tabindex="-1"></a>// <span class="dv">1</span> <span class="dv">1</span> <span class="dv">1</span> <span class="dv">1</span> <span class="dv">1</span> <span class="dv">1</span> <span class="dv">1</span> <span class="dv">1</span></span>
-<span id="cb33-20"><a href="#cb33-20" aria-hidden="true" tabindex="-1"></a>// <span class="dv">1</span> <span class="dv">1</span> <span class="dv">1</span> <span class="dv">1</span> <span class="dv">1</span> <span class="dv">1</span> <span class="dv">1</span> <span class="dv">1</span></span>
-<span id="cb33-21"><a href="#cb33-21" aria-hidden="true" tabindex="-1"></a>// <span class="dv">1</span> <span class="dv">1</span> <span class="dv">1</span> <span class="dv">1</span> <span class="dv">1</span> <span class="dv">1</span> <span class="dv">1</span> <span class="dv">1</span></span>
-<span id="cb33-22"><a href="#cb33-22" aria-hidden="true" tabindex="-1"></a>// <span class="dv">1</span> <span class="dv">1</span> <span class="dv">1</span> <span class="dv">1</span> <span class="dv">1</span> <span class="dv">1</span> <span class="dv">1</span> <span class="dv">1</span></span>
+<span id="cb33-19"><a href="#cb33-19" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb33-20"><a href="#cb33-20" aria-hidden="true" tabindex="-1"></a>// reads <span class="kw">local</span> cells <span class="kw">with</span> fluff whenever possible, otherwise remote cells <span class="kw">with</span> fluff</span>
+<span id="cb33-21"><a href="#cb33-21" aria-hidden="true" tabindex="-1"></a>writeln( A[<span class="dv">0</span>,<span class="dv">0</span>],        A[<span class="dv">1</span>,<span class="dv">1</span>],       A[<span class="dv">5</span>,<span class="dv">5</span>],        A[<span class="dv">8</span>,<span class="dv">8</span>],        A[<span class="dv">9</span>,<span class="dv">9</span>]         );</span>
+<span id="cb33-22"><a href="#cb33-22" aria-hidden="true" tabindex="-1"></a>//       <span class="dv">0</span>=local_fluff  <span class="dv">1</span>=local_mesh  <span class="dv">0</span>=local_fluff  <span class="dv">1</span>=remote_mesh  <span class="dv">0</span>=remote_fluff</span>
 <span id="cb33-23"><a href="#cb33-23" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb33-24"><a href="#cb33-24" aria-hidden="true" tabindex="-1"></a>// these <span class="kw">do</span> not read the mesh correcty, <span class="kw">as</span> they mix mesh and fluff cells</span>
 <span id="cb33-25"><a href="#cb33-25" aria-hidden="true" tabindex="-1"></a>// (happens <span class="kw">when</span> you start subsetting A <span class="kw">in</span> any way)</span>
