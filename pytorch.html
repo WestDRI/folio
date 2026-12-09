@@ -332,7 +332,7 @@ window.Quarto = {
   <li><a href="#installation" id="toc-installation" class="nav-link active" data-scroll-target="#installation">Installation</a></li>
   <li><a href="#numerical-problem" id="toc-numerical-problem" class="nav-link" data-scroll-target="#numerical-problem">Numerical problem</a></li>
   <li><a href="#some-representative-solutions" id="toc-some-representative-solutions" class="nav-link" data-scroll-target="#some-representative-solutions">Some representative solutions</a></li>
-  <li><a href="#levels-of-difficulty" id="toc-levels-of-difficulty" class="nav-link" data-scroll-target="#levels-of-difficulty">Levels of difficulty</a></li>
+  <li><a href="#difficulty-levels" id="toc-difficulty-levels" class="nav-link" data-scroll-target="#difficulty-levels">Difficulty levels</a></li>
   <li><a href="#prepare-training-and-testing-data" id="toc-prepare-training-and-testing-data" class="nav-link" data-scroll-target="#prepare-training-and-testing-data">Prepare training and testing data</a></li>
   <li><a href="#neural-net-types-early-experiments" id="toc-neural-net-types-early-experiments" class="nav-link" data-scroll-target="#neural-net-types-early-experiments">Neural net types: early experiments</a></li>
   <li><a href="#temporal-dimension" id="toc-temporal-dimension" class="nav-link" data-scroll-target="#temporal-dimension">Temporal dimension</a></li>
@@ -376,15 +376,6 @@ window.Quarto = {
 <p>We will explore three increasingly challenging types of initial conditions: a single Gaussian peak placed randomly within the domain, multiple randomly placed Gaussian peaks, and 1D linear Gaussian features.</p>
 <!-- This course builds on our earlier [PyTorch course](https://mint.westdri.ca/ai/top_pt2), but no prior experience is -->
 <!-- required, as we will start from the basics. -->
-<!-- ## Disclaimer -->
-<!-- I am not an AI/ML specialist, but with a background in numerical methods and fluid dynamics, I am interested -->
-<!-- in building a surrogate model that can generate solutions after being trained on a set of PDE -->
-<!-- simulations. Most ML courses I've come across focus either on theory or on very different applications, such -->
-<!-- as image classification, so I decided to build a workflow around this specific use case. I hope that -->
-<!-- demonstrating how to train a neural network on simulation data will be useful to others. -->
-<!-- Since I am relatively new to working directly with ML frameworks, I would really value your feedback. I also -->
-<!-- want the course to be transparent about the process, showing not only what works, but also what doesn't when -->
-<!-- tackling this kind of problem. <\!-- Could CNNs or U-Nets solver this problem efficiently? -\-> -->
 <!-- Going forward, we plan to offer a series of hands-on courses covering different types of ML problems, all -->
 <!-- focused on developing models from scratch. -->
 <section id="installation" class="level2">
@@ -404,7 +395,7 @@ window.Quarto = {
 <span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a><span class="ex">...</span></span>
 <span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a><span class="ex">deactivate</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <p>Today we’ll be using our training cluster where we have already installed everything into a dedicated virtual Python environment. To load it:</p>
-<!-- git clone git@github.com:razoumov/simdata.git jax -->
+<!-- git clone git@github.com:razoumov/simdata.git -->
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb3"><pre class="sourceCode sh code-with-copy"><code class="sourceCode bash"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="bu">source</span> /project/def-sponsor00/shared/env-simdata/bin/activate</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <!-- ::: {.callout-note} -->
 <!-- When training on our small cluster, for some bigger models we'll have to reduce the batch size by 2X -->
@@ -414,13 +405,24 @@ window.Quarto = {
 </section>
 <section id="numerical-problem" class="level2">
 <h2 class="anchored" data-anchor-id="numerical-problem">Numerical problem</h2>
-<!-- I am solving numerically a 2D PDE problem. Each solution has two images: an initial condition and an -->
-<!-- associated solution. Give me a JAX code to train a generative AI model to predict solutions based on the -->
-<!-- initial conditions. Use NNX neural network library. In other words, I would like to do GPU-accelerated machine -->
-<!-- learning to train surrogate models from simulation results. Please walk me through the entire process. I am -->
-<!-- reading input data with the following code: -->
 <p>The goal of this 2-hour ML course is to train a generative AI model on an ensemble of solutions from a 2D advection solver, and then use the model to predict solutions based on initial conditions.</p>
 <!-- I am using a Chapel code to generate the solutions for model training. -->
+<div class="callout callout-style-default callout-note callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>Difference from production models
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<ol type="1">
+<li>For the toy problem in this course, I’ll feed images into the model because they are easy to visualize in a course. I’ll also generate images at inference time. In a production model, it would be more practical to work with 2D arrays than PNG files.</li>
+<li>Deep learning courses often recommend splitting the dataset into <em>training</em> and <em>validation</em> sets to monitor performance and decide when to stop training. For this demonstration, I’ll assess convergence by visualizing the model’s predictions instead. In production, a validation set may be useful to automate tracking performance.</li>
+</ol>
+</div>
+</div>
 <p>Consider the following acoustic wave equation with <span class="math inline">\(c=1\)</span> (speed of sound), written as a system separately for velocity and pressure:</p>
 <p><span class="math display">\[
 \begin{cases}
@@ -453,128 +455,98 @@ window.Quarto = {
 <span id="cb4-22"><a href="#cb4-22" aria-hidden="true" tabindex="-1"></a>  Vx = <span class="dv">0</span>;</span>
 <span id="cb4-23"><a href="#cb4-23" aria-hidden="true" tabindex="-1"></a>  Vy = <span class="dv">0</span>;</span>
 <span id="cb4-24"><a href="#cb4-24" aria-hidden="true" tabindex="-1"></a>  <span class="kw">select</span> model {</span>
-<span id="cb4-25"><a href="#cb4-25" aria-hidden="true" tabindex="-1"></a>    // solutions <span class="dv">1-7</span> from https://folio.vastcloud.org/meetup20250910.html</span>
-<span id="cb4-26"><a href="#cb4-26" aria-hidden="true" tabindex="-1"></a>    <span class="kw">when</span> <span class="dv">1</span> <span class="kw">do</span></span>
-<span id="cb4-27"><a href="#cb4-27" aria-hidden="true" tabindex="-1"></a>      P = [(i,j) <span class="kw">in</span> mesh] exp(coef*(((i<span class="dv">-1</span>)*h<span class="fl">-0.5</span>)**<span class="dv">2</span>+((j<span class="dv">-1</span>)*h<span class="fl">-0.5</span>)**<span class="dv">2</span>));</span>
-<span id="cb4-28"><a href="#cb4-28" aria-hidden="true" tabindex="-1"></a>    <span class="kw">when</span> <span class="dv">2</span> <span class="kw">do</span></span>
-<span id="cb4-29"><a href="#cb4-29" aria-hidden="true" tabindex="-1"></a>      P = [(i,j) <span class="kw">in</span> mesh] exp(coef*(((i<span class="dv">-1</span>)*h<span class="fl">-0.25</span>)**<span class="dv">2</span>+((j<span class="dv">-1</span>)*h<span class="fl">-0.5</span>)**<span class="dv">2</span>)) +</span>
-<span id="cb4-30"><a href="#cb4-30" aria-hidden="true" tabindex="-1"></a>      exp(coef*(((i<span class="dv">-1</span>)*h<span class="fl">-0.75</span>)**<span class="dv">2</span>+((j<span class="dv">-1</span>)*h<span class="fl">-0.5</span>)**<span class="dv">2</span>));</span>
-<span id="cb4-31"><a href="#cb4-31" aria-hidden="true" tabindex="-1"></a>    <span class="kw">when</span> <span class="dv">3</span> {</span>
-<span id="cb4-32"><a href="#cb4-32" aria-hidden="true" tabindex="-1"></a>      <span class="kw">var</span> sources = [(<span class="fl">0.25</span>,<span class="fl">0.25</span>), (<span class="fl">0.25</span>,<span class="fl">0.75</span>), (<span class="fl">0.75</span>,<span class="fl">0.25</span>), (<span class="fl">0.75</span>,<span class="fl">0.75</span>)];</span>
-<span id="cb4-33"><a href="#cb4-33" aria-hidden="true" tabindex="-1"></a>      <span class="kw">for</span> (i,j) <span class="kw">in</span> mesh {</span>
-<span id="cb4-34"><a href="#cb4-34" aria-hidden="true" tabindex="-1"></a>        P[i,j] = <span class="dv">0</span>;</span>
-<span id="cb4-35"><a href="#cb4-35" aria-hidden="true" tabindex="-1"></a>        <span class="kw">for</span> src <span class="kw">in</span> sources <span class="kw">do</span></span>
-<span id="cb4-36"><a href="#cb4-36" aria-hidden="true" tabindex="-1"></a>          P[i,j] += exp(coef*( ((i<span class="dv">-1</span>)*h-src[<span class="dv">0</span>])**<span class="dv">2</span> + ((j<span class="dv">-1</span>)*h-src[<span class="dv">1</span>])**<span class="dv">2</span> ));</span>
-<span id="cb4-37"><a href="#cb4-37" aria-hidden="true" tabindex="-1"></a>      }</span>
-<span id="cb4-38"><a href="#cb4-38" aria-hidden="true" tabindex="-1"></a>    }</span>
-<span id="cb4-39"><a href="#cb4-39" aria-hidden="true" tabindex="-1"></a>    <span class="kw">when</span> <span class="dv">4</span> <span class="kw">do</span></span>
-<span id="cb4-40"><a href="#cb4-40" aria-hidden="true" tabindex="-1"></a>      P = [(i,j) <span class="kw">in</span> mesh] exp(coef*(((j<span class="dv">-1</span>)*h<span class="fl">-0.5</span>)**<span class="dv">2</span>));</span>
-<span id="cb4-41"><a href="#cb4-41" aria-hidden="true" tabindex="-1"></a>    <span class="kw">when</span> <span class="dv">5</span> <span class="kw">do</span></span>
-<span id="cb4-42"><a href="#cb4-42" aria-hidden="true" tabindex="-1"></a>      P = [(i,j) <span class="kw">in</span> mesh] exp(coef*(((j<span class="dv">-1</span>)*h<span class="fl">-0.5</span>)**<span class="dv">2</span><span class="fl">+0.03</span>*((i<span class="dv">-1</span>)*h<span class="fl">-0.5</span>)**<span class="dv">2</span>));</span>
-<span id="cb4-43"><a href="#cb4-43" aria-hidden="true" tabindex="-1"></a>    <span class="kw">when</span> <span class="dv">6</span> {</span>
-<span id="cb4-44"><a href="#cb4-44" aria-hidden="true" tabindex="-1"></a>      <span class="kw">const</span> hw = <span class="dv">50</span>, smooth = <span class="dv">15</span>;</span>
-<span id="cb4-45"><a href="#cb4-45" aria-hidden="true" tabindex="-1"></a>      tmp[n/<span class="dv">2</span>-hw..n/<span class="dv">2</span>+hw,n/<span class="dv">2</span>-hw..n/<span class="dv">2</span>+hw] = <span class="fl">1.0</span>;</span>
-<span id="cb4-46"><a href="#cb4-46" aria-hidden="true" tabindex="-1"></a>      <span class="kw">forall</span> (i,j) <span class="kw">in</span> mesh[<span class="dv">4</span>..n-smooth,<span class="dv">4</span>..n-smooth] <span class="kw">do</span></span>
-<span id="cb4-47"><a href="#cb4-47" aria-hidden="true" tabindex="-1"></a>        P[i,j] = + <span class="kw">reduce</span> tmp[i-smooth..i+smooth,j-smooth..j+smooth];</span>
-<span id="cb4-48"><a href="#cb4-48" aria-hidden="true" tabindex="-1"></a>    }</span>
-<span id="cb4-49"><a href="#cb4-49" aria-hidden="true" tabindex="-1"></a>    <span class="kw">when</span> <span class="dv">7</span> {</span>
-<span id="cb4-50"><a href="#cb4-50" aria-hidden="true" tabindex="-1"></a>      <span class="kw">const</span> hw = <span class="dv">80</span>, smooth = <span class="dv">15</span>;</span>
-<span id="cb4-51"><a href="#cb4-51" aria-hidden="true" tabindex="-1"></a>      tmp[n/<span class="dv">2</span>-hw..n/<span class="dv">2</span>+hw,n/<span class="dv">2-10</span>..n/<span class="dv">2</span>+<span class="dv">10</span>] = <span class="fl">1.0</span>;</span>
-<span id="cb4-52"><a href="#cb4-52" aria-hidden="true" tabindex="-1"></a>      <span class="kw">forall</span> (i,j) <span class="kw">in</span> mesh[<span class="dv">4</span>..n-smooth,<span class="dv">4</span>..n-smooth] <span class="kw">do</span></span>
-<span id="cb4-53"><a href="#cb4-53" aria-hidden="true" tabindex="-1"></a>        P[i,j] = + <span class="kw">reduce</span> tmp[i-smooth..i+smooth,j-smooth..j+smooth];</span>
-<span id="cb4-54"><a href="#cb4-54" aria-hidden="true" tabindex="-1"></a>    }</span>
-<span id="cb4-55"><a href="#cb4-55" aria-hidden="true" tabindex="-1"></a>    <span class="kw">when</span> <span class="dv">8</span> <span class="kw">do</span> {</span>
-<span id="cb4-56"><a href="#cb4-56" aria-hidden="true" tabindex="-1"></a>      // <span class="dv">1-5</span> randomly placed points</span>
-<span id="cb4-57"><a href="#cb4-57" aria-hidden="true" tabindex="-1"></a>      <span class="kw">var</span> rint = <span class="kw">new</span> randomStream(<span class="dt">int</span>);</span>
-<span id="cb4-58"><a href="#cb4-58" aria-hidden="true" tabindex="-1"></a>      <span class="kw">var</span> np = rint.next(min=<span class="dv">1</span>, max=npmax);</span>
-<span id="cb4-59"><a href="#cb4-59" aria-hidden="true" tabindex="-1"></a>      <span class="kw">var</span> rreal = <span class="kw">new</span> randomStream(<span class="dt">real</span>);</span>
-<span id="cb4-60"><a href="#cb4-60" aria-hidden="true" tabindex="-1"></a>      <span class="kw">var</span> sources: [<span class="dv">1</span>..np] (<span class="dt">real</span>, <span class="dt">real</span>);</span>
-<span id="cb4-61"><a href="#cb4-61" aria-hidden="true" tabindex="-1"></a>      <span class="kw">for</span> i <span class="kw">in</span> <span class="dv">1</span>..np <span class="kw">do</span></span>
-<span id="cb4-62"><a href="#cb4-62" aria-hidden="true" tabindex="-1"></a>        sources[i] = (<span class="fl">0.2</span> + <span class="fl">0.6</span>*rreal.next(), <span class="fl">0.2</span> + <span class="fl">0.6</span>*rreal.next());</span>
-<span id="cb4-63"><a href="#cb4-63" aria-hidden="true" tabindex="-1"></a>      //writeln(np, <span class="st">" sources: "</span>, sources);</span>
-<span id="cb4-64"><a href="#cb4-64" aria-hidden="true" tabindex="-1"></a>      <span class="kw">for</span> (i,j) <span class="kw">in</span> mesh {</span>
-<span id="cb4-65"><a href="#cb4-65" aria-hidden="true" tabindex="-1"></a>        P[i,j] = <span class="dv">0</span>;</span>
-<span id="cb4-66"><a href="#cb4-66" aria-hidden="true" tabindex="-1"></a>        <span class="kw">for</span> src <span class="kw">in</span> sources <span class="kw">do</span></span>
-<span id="cb4-67"><a href="#cb4-67" aria-hidden="true" tabindex="-1"></a>          P[i,j] += exp(coef*( ((i<span class="dv">-1</span>)*h-src[<span class="dv">0</span>])**<span class="dv">2</span> + ((j<span class="dv">-1</span>)*h-src[<span class="dv">1</span>])**<span class="dv">2</span> ));</span>
-<span id="cb4-68"><a href="#cb4-68" aria-hidden="true" tabindex="-1"></a>      }</span>
-<span id="cb4-69"><a href="#cb4-69" aria-hidden="true" tabindex="-1"></a>    }</span>
-<span id="cb4-70"><a href="#cb4-70" aria-hidden="true" tabindex="-1"></a>    <span class="kw">when</span> <span class="dv">9</span> <span class="kw">do</span> {</span>
-<span id="cb4-71"><a href="#cb4-71" aria-hidden="true" tabindex="-1"></a>      // two randomly placed points <span class="kw">with</span> a line between them</span>
-<span id="cb4-72"><a href="#cb4-72" aria-hidden="true" tabindex="-1"></a>      <span class="kw">var</span> rreal = <span class="kw">new</span> randomStream(<span class="dt">real</span>);</span>
-<span id="cb4-73"><a href="#cb4-73" aria-hidden="true" tabindex="-1"></a>      <span class="kw">var</span> points = [(<span class="fl">0.2+0.6</span>*rreal.next(), <span class="fl">0.2+0.6</span>*rreal.next()),</span>
-<span id="cb4-74"><a href="#cb4-74" aria-hidden="true" tabindex="-1"></a>                    (<span class="fl">0.2+0.6</span>*rreal.next(), <span class="fl">0.2+0.6</span>*rreal.next())];</span>
-<span id="cb4-75"><a href="#cb4-75" aria-hidden="true" tabindex="-1"></a>      <span class="kw">var</span> ax = points[<span class="dv">1</span>][<span class="dv">0</span>] - points[<span class="dv">0</span>][<span class="dv">0</span>], ay = points[<span class="dv">1</span>][<span class="dv">1</span>] - points[<span class="dv">0</span>][<span class="dv">1</span>];</span>
-<span id="cb4-76"><a href="#cb4-76" aria-hidden="true" tabindex="-1"></a>      <span class="kw">for</span> (i,j) <span class="kw">in</span> mesh {</span>
-<span id="cb4-77"><a href="#cb4-77" aria-hidden="true" tabindex="-1"></a>        <span class="kw">var</span> wx = (i<span class="dv">-1</span>)*h - points[<span class="dv">0</span>][<span class="dv">0</span>], wy = (j<span class="dv">-1</span>)*h - points[<span class="dv">0</span>][<span class="dv">1</span>];</span>
-<span id="cb4-78"><a href="#cb4-78" aria-hidden="true" tabindex="-1"></a>        <span class="kw">var</span> alength = sqrt(ax*ax + ay*ay), wlength = sqrt(wx*wx + wy*wy);</span>
-<span id="cb4-79"><a href="#cb4-79" aria-hidden="true" tabindex="-1"></a>        <span class="kw">var</span> distanceFromTheLine = abs(ax*wy - ay*wx) / alength;</span>
-<span id="cb4-80"><a href="#cb4-80" aria-hidden="true" tabindex="-1"></a>        <span class="kw">var</span> dimensionlessCoordinateAlongTheLine = (ax*wx + ay*wy) / (alength*alength);</span>
-<span id="cb4-81"><a href="#cb4-81" aria-hidden="true" tabindex="-1"></a>        // writeln(distanceFromTheLine, <span class="st">"  "</span>, dimensionlessCoordinateAlongTheLine);</span>
-<span id="cb4-82"><a href="#cb4-82" aria-hidden="true" tabindex="-1"></a>        <span class="kw">if</span> dimensionlessCoordinateAlongTheLine &gt; <span class="dv">1</span> <span class="kw">then</span></span>
-<span id="cb4-83"><a href="#cb4-83" aria-hidden="true" tabindex="-1"></a>          P[i,j] = exp(coef*(((i<span class="dv">-1</span>)*h-points[<span class="dv">1</span>][<span class="dv">0</span>])**<span class="dv">2</span>+((j<span class="dv">-1</span>)*h-points[<span class="dv">1</span>][<span class="dv">1</span>])**<span class="dv">2</span>));</span>
-<span id="cb4-84"><a href="#cb4-84" aria-hidden="true" tabindex="-1"></a>        <span class="kw">else</span> <span class="kw">if</span> dimensionlessCoordinateAlongTheLine &lt; <span class="dv">0</span> <span class="kw">then</span></span>
-<span id="cb4-85"><a href="#cb4-85" aria-hidden="true" tabindex="-1"></a>          P[i,j] = exp(coef*(((i<span class="dv">-1</span>)*h-points[<span class="dv">0</span>][<span class="dv">0</span>])**<span class="dv">2</span>+((j<span class="dv">-1</span>)*h-points[<span class="dv">0</span>][<span class="dv">1</span>])**<span class="dv">2</span>));</span>
-<span id="cb4-86"><a href="#cb4-86" aria-hidden="true" tabindex="-1"></a>        <span class="kw">else</span></span>
-<span id="cb4-87"><a href="#cb4-87" aria-hidden="true" tabindex="-1"></a>          P[i,j] = exp(coef*distanceFromTheLine**<span class="dv">2</span>);</span>
-<span id="cb4-88"><a href="#cb4-88" aria-hidden="true" tabindex="-1"></a>      }</span>
-<span id="cb4-89"><a href="#cb4-89" aria-hidden="true" tabindex="-1"></a>    }</span>
-<span id="cb4-90"><a href="#cb4-90" aria-hidden="true" tabindex="-1"></a>  }</span>
-<span id="cb4-91"><a href="#cb4-91" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb4-92"><a href="#cb4-92" aria-hidden="true" tabindex="-1"></a>  <span class="kw">if</span> animation <span class="kw">then</span> plotPressure(<span class="dv">0</span>,run);</span>
-<span id="cb4-93"><a href="#cb4-93" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb4-94"><a href="#cb4-94" aria-hidden="true" tabindex="-1"></a>  <span class="kw">var</span> dt = h / <span class="fl">1.6</span>;</span>
-<span id="cb4-95"><a href="#cb4-95" aria-hidden="true" tabindex="-1"></a>  <span class="kw">for</span> step <span class="kw">in</span> <span class="dv">1</span>..nt {</span>
-<span id="cb4-96"><a href="#cb4-96" aria-hidden="true" tabindex="-1"></a>    periodic(P);</span>
-<span id="cb4-97"><a href="#cb4-97" aria-hidden="true" tabindex="-1"></a>    periodic(Vx);</span>
-<span id="cb4-98"><a href="#cb4-98" aria-hidden="true" tabindex="-1"></a>    periodic(Vy);</span>
-<span id="cb4-99"><a href="#cb4-99" aria-hidden="true" tabindex="-1"></a>    <span class="kw">forall</span> (i,j) <span class="kw">in</span> mesh {</span>
-<span id="cb4-100"><a href="#cb4-100" aria-hidden="true" tabindex="-1"></a>      Vx[i,j] -= dt * (P[i,j]-P[i<span class="dv">-1</span>,j]) / h;</span>
-<span id="cb4-101"><a href="#cb4-101" aria-hidden="true" tabindex="-1"></a>      Vy[i,j] -= dt * (P[i,j]-P[i,j<span class="dv">-1</span>]) / h;</span>
-<span id="cb4-102"><a href="#cb4-102" aria-hidden="true" tabindex="-1"></a>    }</span>
-<span id="cb4-103"><a href="#cb4-103" aria-hidden="true" tabindex="-1"></a>    <span class="kw">forall</span> (i,j) <span class="kw">in</span> mesh <span class="kw">do</span></span>
-<span id="cb4-104"><a href="#cb4-104" aria-hidden="true" tabindex="-1"></a>      P[i,j] -= dt * (Vx[i+<span class="dv">1</span>,j] - Vx[i,j] + Vy[i,j+<span class="dv">1</span>] - Vy[i,j]) / h;</span>
-<span id="cb4-105"><a href="#cb4-105" aria-hidden="true" tabindex="-1"></a>    <span class="kw">if</span> step%nout == <span class="dv">0</span> &amp;&amp; animation <span class="kw">then</span> plotPressure(step,run);</span>
-<span id="cb4-106"><a href="#cb4-106" aria-hidden="true" tabindex="-1"></a>  }</span>
-<span id="cb4-107"><a href="#cb4-107" aria-hidden="true" tabindex="-1"></a>  writeln(<span class="st">"finished run "</span>, run);</span>
-<span id="cb4-108"><a href="#cb4-108" aria-hidden="true" tabindex="-1"></a>}</span>
-<span id="cb4-109"><a href="#cb4-109" aria-hidden="true" tabindex="-1"></a>watch.stop();</span>
-<span id="cb4-110"><a href="#cb4-110" aria-hidden="true" tabindex="-1"></a>writeln('Simulation took ', watch.elapsed(), ' seconds');</span>
-<span id="cb4-111"><a href="#cb4-111" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb4-112"><a href="#cb4-112" aria-hidden="true" tabindex="-1"></a><span class="kw">proc</span> periodic(A) {</span>
-<span id="cb4-113"><a href="#cb4-113" aria-hidden="true" tabindex="-1"></a>  A[<span class="dv">0</span>,<span class="dv">1</span>..n] = A[n,<span class="dv">1</span>..n]; A[n+<span class="dv">1</span>,<span class="dv">1</span>..n] = A[<span class="dv">1</span>,<span class="dv">1</span>..n];</span>
-<span id="cb4-114"><a href="#cb4-114" aria-hidden="true" tabindex="-1"></a>  A[<span class="dv">1</span>..n,<span class="dv">0</span>] = A[<span class="dv">1</span>..n,n]; A[<span class="dv">1</span>..n,n+<span class="dv">1</span>] = A[<span class="dv">1</span>..n,<span class="dv">1</span>];</span>
-<span id="cb4-115"><a href="#cb4-115" aria-hidden="true" tabindex="-1"></a>}</span>
-<span id="cb4-116"><a href="#cb4-116" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb4-117"><a href="#cb4-117" aria-hidden="true" tabindex="-1"></a><span class="kw">proc</span> fourDigits(n: <span class="dt">int</span>) {</span>
-<span id="cb4-118"><a href="#cb4-118" aria-hidden="true" tabindex="-1"></a>  <span class="kw">var</span> digits: <span class="dt">string</span>;</span>
-<span id="cb4-119"><a href="#cb4-119" aria-hidden="true" tabindex="-1"></a>  <span class="kw">if</span> n &gt;= <span class="dv">1000</span> <span class="kw">then</span> digits = n:<span class="dt">string</span>;</span>
-<span id="cb4-120"><a href="#cb4-120" aria-hidden="true" tabindex="-1"></a>  <span class="kw">else</span> <span class="kw">if</span> n &gt;= <span class="dv">100</span> <span class="kw">then</span> digits = <span class="st">"0"</span>+n:<span class="dt">string</span>;</span>
-<span id="cb4-121"><a href="#cb4-121" aria-hidden="true" tabindex="-1"></a>  <span class="kw">else</span> <span class="kw">if</span> n &gt;= <span class="dv">10</span> <span class="kw">then</span> digits = <span class="st">"00"</span>+n:<span class="dt">string</span>;</span>
-<span id="cb4-122"><a href="#cb4-122" aria-hidden="true" tabindex="-1"></a>  <span class="kw">else</span> digits = <span class="st">"000"</span>+n:<span class="dt">string</span>;</span>
-<span id="cb4-123"><a href="#cb4-123" aria-hidden="true" tabindex="-1"></a>  <span class="kw">return</span> digits;</span>
-<span id="cb4-124"><a href="#cb4-124" aria-hidden="true" tabindex="-1"></a>}</span>
-<span id="cb4-125"><a href="#cb4-125" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb4-126"><a href="#cb4-126" aria-hidden="true" tabindex="-1"></a><span class="kw">proc</span> plotPressure(step,run) {</span>
-<span id="cb4-127"><a href="#cb4-127" aria-hidden="true" tabindex="-1"></a>  // <span class="kw">var</span> output: [largerMesh] <span class="dt">real</span>;</span>
-<span id="cb4-128"><a href="#cb4-128" aria-hidden="true" tabindex="-1"></a>  <span class="kw">var</span> output = P;</span>
-<span id="cb4-129"><a href="#cb4-129" aria-hidden="true" tabindex="-1"></a>  <span class="kw">for</span> (i,j) <span class="kw">in</span> output.<span class="kw">domain</span> {</span>
-<span id="cb4-130"><a href="#cb4-130" aria-hidden="true" tabindex="-1"></a>    <span class="kw">if</span> output[i,j] &lt; <span class="fl">0.0</span> <span class="kw">then</span> output[i,j] = <span class="fl">0.0</span>;</span>
-<span id="cb4-131"><a href="#cb4-131" aria-hidden="true" tabindex="-1"></a>    //<span class="kw">if</span> output[i,j] &gt; <span class="fl">0.10</span> <span class="kw">then</span> output[i,j] = <span class="fl">1.0</span>;</span>
-<span id="cb4-132"><a href="#cb4-132" aria-hidden="true" tabindex="-1"></a>  }</span>
-<span id="cb4-133"><a href="#cb4-133" aria-hidden="true" tabindex="-1"></a>  <span class="kw">var</span> smin = min <span class="kw">reduce</span>(output);</span>
-<span id="cb4-134"><a href="#cb4-134" aria-hidden="true" tabindex="-1"></a>  <span class="kw">var</span> smax = max <span class="kw">reduce</span>(output);</span>
-<span id="cb4-135"><a href="#cb4-135" aria-hidden="true" tabindex="-1"></a>  // writeln(smin, <span class="st">"  "</span>, smax);</span>
-<span id="cb4-136"><a href="#cb4-136" aria-hidden="true" tabindex="-1"></a>  <span class="kw">for</span> i <span class="kw">in</span> <span class="dv">1</span>..n {</span>
-<span id="cb4-137"><a href="#cb4-137" aria-hidden="true" tabindex="-1"></a>    <span class="kw">for</span> j <span class="kw">in</span> <span class="dv">1</span>..n {</span>
-<span id="cb4-138"><a href="#cb4-138" aria-hidden="true" tabindex="-1"></a>      <span class="kw">var</span> idx = ((output[j,n-i+<span class="dv">1</span>]-smin)/(smax-smin)*<span class="dv">255</span>):<span class="dt">int</span> + <span class="dv">1</span>; //scale to <span class="dv">1</span>..<span class="dv">256</span></span>
-<span id="cb4-139"><a href="#cb4-139" aria-hidden="true" tabindex="-1"></a>      colour[i,j] = ((cmap[idx,<span class="dv">1</span>]*<span class="dv">255</span>):<span class="dt">int</span>, (cmap[idx,<span class="dv">2</span>]*<span class="dv">255</span>):<span class="dt">int</span>, (cmap[idx,<span class="dv">3</span>]*<span class="dv">255</span>):<span class="dt">int</span>);</span>
-<span id="cb4-140"><a href="#cb4-140" aria-hidden="true" tabindex="-1"></a>    }</span>
-<span id="cb4-141"><a href="#cb4-141" aria-hidden="true" tabindex="-1"></a>  }</span>
-<span id="cb4-142"><a href="#cb4-142" aria-hidden="true" tabindex="-1"></a>  <span class="kw">var</span> pixels = colorToPixel(colour);   // array of pixels</span>
-<span id="cb4-143"><a href="#cb4-143" aria-hidden="true" tabindex="-1"></a>  <span class="kw">var</span> filename = <span class="st">"r"</span> + fourDigits(run) + <span class="st">"s"</span> + fourDigits(step)+<span class="st">".png"</span>;</span>
-<span id="cb4-144"><a href="#cb4-144" aria-hidden="true" tabindex="-1"></a>  // writeln(<span class="st">"writing "</span>, filename);</span>
-<span id="cb4-145"><a href="#cb4-145" aria-hidden="true" tabindex="-1"></a>  writeImage(filename, imageType.png, pixels);</span>
-<span id="cb4-146"><a href="#cb4-146" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb4-25"><a href="#cb4-25" aria-hidden="true" tabindex="-1"></a>    <span class="kw">when</span> <span class="dv">8</span> <span class="kw">do</span> {</span>
+<span id="cb4-26"><a href="#cb4-26" aria-hidden="true" tabindex="-1"></a>      // <span class="dv">1-5</span> randomly placed points</span>
+<span id="cb4-27"><a href="#cb4-27" aria-hidden="true" tabindex="-1"></a>      <span class="kw">var</span> rint = <span class="kw">new</span> randomStream(<span class="dt">int</span>);</span>
+<span id="cb4-28"><a href="#cb4-28" aria-hidden="true" tabindex="-1"></a>      <span class="kw">var</span> np = rint.next(min=<span class="dv">1</span>, max=npmax);</span>
+<span id="cb4-29"><a href="#cb4-29" aria-hidden="true" tabindex="-1"></a>      <span class="kw">var</span> rreal = <span class="kw">new</span> randomStream(<span class="dt">real</span>);</span>
+<span id="cb4-30"><a href="#cb4-30" aria-hidden="true" tabindex="-1"></a>      <span class="kw">var</span> sources: [<span class="dv">1</span>..np] (<span class="dt">real</span>, <span class="dt">real</span>);</span>
+<span id="cb4-31"><a href="#cb4-31" aria-hidden="true" tabindex="-1"></a>      <span class="kw">for</span> i <span class="kw">in</span> <span class="dv">1</span>..np <span class="kw">do</span></span>
+<span id="cb4-32"><a href="#cb4-32" aria-hidden="true" tabindex="-1"></a>        sources[i] = (<span class="fl">0.2</span> + <span class="fl">0.6</span>*rreal.next(), <span class="fl">0.2</span> + <span class="fl">0.6</span>*rreal.next());</span>
+<span id="cb4-33"><a href="#cb4-33" aria-hidden="true" tabindex="-1"></a>      //writeln(np, <span class="st">" sources: "</span>, sources);</span>
+<span id="cb4-34"><a href="#cb4-34" aria-hidden="true" tabindex="-1"></a>      <span class="kw">for</span> (i,j) <span class="kw">in</span> mesh {</span>
+<span id="cb4-35"><a href="#cb4-35" aria-hidden="true" tabindex="-1"></a>        P[i,j] = <span class="dv">0</span>;</span>
+<span id="cb4-36"><a href="#cb4-36" aria-hidden="true" tabindex="-1"></a>        <span class="kw">for</span> src <span class="kw">in</span> sources <span class="kw">do</span></span>
+<span id="cb4-37"><a href="#cb4-37" aria-hidden="true" tabindex="-1"></a>          P[i,j] += exp(coef*( ((i<span class="dv">-1</span>)*h-src[<span class="dv">0</span>])**<span class="dv">2</span> + ((j<span class="dv">-1</span>)*h-src[<span class="dv">1</span>])**<span class="dv">2</span> ));</span>
+<span id="cb4-38"><a href="#cb4-38" aria-hidden="true" tabindex="-1"></a>      }</span>
+<span id="cb4-39"><a href="#cb4-39" aria-hidden="true" tabindex="-1"></a>    }</span>
+<span id="cb4-40"><a href="#cb4-40" aria-hidden="true" tabindex="-1"></a>    <span class="kw">when</span> <span class="dv">9</span> <span class="kw">do</span> {</span>
+<span id="cb4-41"><a href="#cb4-41" aria-hidden="true" tabindex="-1"></a>      // two randomly placed points <span class="kw">with</span> a line between them</span>
+<span id="cb4-42"><a href="#cb4-42" aria-hidden="true" tabindex="-1"></a>      <span class="kw">var</span> rreal = <span class="kw">new</span> randomStream(<span class="dt">real</span>);</span>
+<span id="cb4-43"><a href="#cb4-43" aria-hidden="true" tabindex="-1"></a>      <span class="kw">var</span> points = [(<span class="fl">0.2+0.6</span>*rreal.next(), <span class="fl">0.2+0.6</span>*rreal.next()),</span>
+<span id="cb4-44"><a href="#cb4-44" aria-hidden="true" tabindex="-1"></a>                    (<span class="fl">0.2+0.6</span>*rreal.next(), <span class="fl">0.2+0.6</span>*rreal.next())];</span>
+<span id="cb4-45"><a href="#cb4-45" aria-hidden="true" tabindex="-1"></a>      <span class="kw">var</span> ax = points[<span class="dv">1</span>][<span class="dv">0</span>] - points[<span class="dv">0</span>][<span class="dv">0</span>], ay = points[<span class="dv">1</span>][<span class="dv">1</span>] - points[<span class="dv">0</span>][<span class="dv">1</span>];</span>
+<span id="cb4-46"><a href="#cb4-46" aria-hidden="true" tabindex="-1"></a>      <span class="kw">for</span> (i,j) <span class="kw">in</span> mesh {</span>
+<span id="cb4-47"><a href="#cb4-47" aria-hidden="true" tabindex="-1"></a>        <span class="kw">var</span> wx = (i<span class="dv">-1</span>)*h - points[<span class="dv">0</span>][<span class="dv">0</span>], wy = (j<span class="dv">-1</span>)*h - points[<span class="dv">0</span>][<span class="dv">1</span>];</span>
+<span id="cb4-48"><a href="#cb4-48" aria-hidden="true" tabindex="-1"></a>        <span class="kw">var</span> alength = sqrt(ax*ax + ay*ay), wlength = sqrt(wx*wx + wy*wy);</span>
+<span id="cb4-49"><a href="#cb4-49" aria-hidden="true" tabindex="-1"></a>        <span class="kw">var</span> distanceFromTheLine = abs(ax*wy - ay*wx) / alength;</span>
+<span id="cb4-50"><a href="#cb4-50" aria-hidden="true" tabindex="-1"></a>        <span class="kw">var</span> dimensionlessCoordinateAlongTheLine = (ax*wx + ay*wy) / (alength*alength);</span>
+<span id="cb4-51"><a href="#cb4-51" aria-hidden="true" tabindex="-1"></a>        // writeln(distanceFromTheLine, <span class="st">"  "</span>, dimensionlessCoordinateAlongTheLine);</span>
+<span id="cb4-52"><a href="#cb4-52" aria-hidden="true" tabindex="-1"></a>        <span class="kw">if</span> dimensionlessCoordinateAlongTheLine &gt; <span class="dv">1</span> <span class="kw">then</span></span>
+<span id="cb4-53"><a href="#cb4-53" aria-hidden="true" tabindex="-1"></a>          P[i,j] = exp(coef*(((i<span class="dv">-1</span>)*h-points[<span class="dv">1</span>][<span class="dv">0</span>])**<span class="dv">2</span>+((j<span class="dv">-1</span>)*h-points[<span class="dv">1</span>][<span class="dv">1</span>])**<span class="dv">2</span>));</span>
+<span id="cb4-54"><a href="#cb4-54" aria-hidden="true" tabindex="-1"></a>        <span class="kw">else</span> <span class="kw">if</span> dimensionlessCoordinateAlongTheLine &lt; <span class="dv">0</span> <span class="kw">then</span></span>
+<span id="cb4-55"><a href="#cb4-55" aria-hidden="true" tabindex="-1"></a>          P[i,j] = exp(coef*(((i<span class="dv">-1</span>)*h-points[<span class="dv">0</span>][<span class="dv">0</span>])**<span class="dv">2</span>+((j<span class="dv">-1</span>)*h-points[<span class="dv">0</span>][<span class="dv">1</span>])**<span class="dv">2</span>));</span>
+<span id="cb4-56"><a href="#cb4-56" aria-hidden="true" tabindex="-1"></a>        <span class="kw">else</span></span>
+<span id="cb4-57"><a href="#cb4-57" aria-hidden="true" tabindex="-1"></a>          P[i,j] = exp(coef*distanceFromTheLine**<span class="dv">2</span>);</span>
+<span id="cb4-58"><a href="#cb4-58" aria-hidden="true" tabindex="-1"></a>      }</span>
+<span id="cb4-59"><a href="#cb4-59" aria-hidden="true" tabindex="-1"></a>    }</span>
+<span id="cb4-60"><a href="#cb4-60" aria-hidden="true" tabindex="-1"></a>  }</span>
+<span id="cb4-61"><a href="#cb4-61" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-62"><a href="#cb4-62" aria-hidden="true" tabindex="-1"></a>  <span class="kw">if</span> animation <span class="kw">then</span> plotPressure(<span class="dv">0</span>,run);</span>
+<span id="cb4-63"><a href="#cb4-63" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-64"><a href="#cb4-64" aria-hidden="true" tabindex="-1"></a>  <span class="kw">var</span> dt = h / <span class="fl">1.6</span>;</span>
+<span id="cb4-65"><a href="#cb4-65" aria-hidden="true" tabindex="-1"></a>  <span class="kw">for</span> step <span class="kw">in</span> <span class="dv">1</span>..nt {</span>
+<span id="cb4-66"><a href="#cb4-66" aria-hidden="true" tabindex="-1"></a>    periodic(P);</span>
+<span id="cb4-67"><a href="#cb4-67" aria-hidden="true" tabindex="-1"></a>    periodic(Vx);</span>
+<span id="cb4-68"><a href="#cb4-68" aria-hidden="true" tabindex="-1"></a>    periodic(Vy);</span>
+<span id="cb4-69"><a href="#cb4-69" aria-hidden="true" tabindex="-1"></a>    <span class="kw">forall</span> (i,j) <span class="kw">in</span> mesh {</span>
+<span id="cb4-70"><a href="#cb4-70" aria-hidden="true" tabindex="-1"></a>      Vx[i,j] -= dt * (P[i,j]-P[i<span class="dv">-1</span>,j]) / h;</span>
+<span id="cb4-71"><a href="#cb4-71" aria-hidden="true" tabindex="-1"></a>      Vy[i,j] -= dt * (P[i,j]-P[i,j<span class="dv">-1</span>]) / h;</span>
+<span id="cb4-72"><a href="#cb4-72" aria-hidden="true" tabindex="-1"></a>    }</span>
+<span id="cb4-73"><a href="#cb4-73" aria-hidden="true" tabindex="-1"></a>    <span class="kw">forall</span> (i,j) <span class="kw">in</span> mesh <span class="kw">do</span></span>
+<span id="cb4-74"><a href="#cb4-74" aria-hidden="true" tabindex="-1"></a>      P[i,j] -= dt * (Vx[i+<span class="dv">1</span>,j] - Vx[i,j] + Vy[i,j+<span class="dv">1</span>] - Vy[i,j]) / h;</span>
+<span id="cb4-75"><a href="#cb4-75" aria-hidden="true" tabindex="-1"></a>    <span class="kw">if</span> step%nout == <span class="dv">0</span> &amp;&amp; animation <span class="kw">then</span> plotPressure(step,run);</span>
+<span id="cb4-76"><a href="#cb4-76" aria-hidden="true" tabindex="-1"></a>  }</span>
+<span id="cb4-77"><a href="#cb4-77" aria-hidden="true" tabindex="-1"></a>  writeln(<span class="st">"finished run "</span>, run);</span>
+<span id="cb4-78"><a href="#cb4-78" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb4-79"><a href="#cb4-79" aria-hidden="true" tabindex="-1"></a>watch.stop();</span>
+<span id="cb4-80"><a href="#cb4-80" aria-hidden="true" tabindex="-1"></a>writeln('Simulation took ', watch.elapsed(), ' seconds');</span>
+<span id="cb4-81"><a href="#cb4-81" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-82"><a href="#cb4-82" aria-hidden="true" tabindex="-1"></a><span class="kw">proc</span> periodic(A) {</span>
+<span id="cb4-83"><a href="#cb4-83" aria-hidden="true" tabindex="-1"></a>  A[<span class="dv">0</span>,<span class="dv">1</span>..n] = A[n,<span class="dv">1</span>..n]; A[n+<span class="dv">1</span>,<span class="dv">1</span>..n] = A[<span class="dv">1</span>,<span class="dv">1</span>..n];</span>
+<span id="cb4-84"><a href="#cb4-84" aria-hidden="true" tabindex="-1"></a>  A[<span class="dv">1</span>..n,<span class="dv">0</span>] = A[<span class="dv">1</span>..n,n]; A[<span class="dv">1</span>..n,n+<span class="dv">1</span>] = A[<span class="dv">1</span>..n,<span class="dv">1</span>];</span>
+<span id="cb4-85"><a href="#cb4-85" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb4-86"><a href="#cb4-86" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-87"><a href="#cb4-87" aria-hidden="true" tabindex="-1"></a><span class="kw">proc</span> fourDigits(n: <span class="dt">int</span>) {</span>
+<span id="cb4-88"><a href="#cb4-88" aria-hidden="true" tabindex="-1"></a>  <span class="kw">var</span> digits: <span class="dt">string</span>;</span>
+<span id="cb4-89"><a href="#cb4-89" aria-hidden="true" tabindex="-1"></a>  <span class="kw">if</span> n &gt;= <span class="dv">1000</span> <span class="kw">then</span> digits = n:<span class="dt">string</span>;</span>
+<span id="cb4-90"><a href="#cb4-90" aria-hidden="true" tabindex="-1"></a>  <span class="kw">else</span> <span class="kw">if</span> n &gt;= <span class="dv">100</span> <span class="kw">then</span> digits = <span class="st">"0"</span>+n:<span class="dt">string</span>;</span>
+<span id="cb4-91"><a href="#cb4-91" aria-hidden="true" tabindex="-1"></a>  <span class="kw">else</span> <span class="kw">if</span> n &gt;= <span class="dv">10</span> <span class="kw">then</span> digits = <span class="st">"00"</span>+n:<span class="dt">string</span>;</span>
+<span id="cb4-92"><a href="#cb4-92" aria-hidden="true" tabindex="-1"></a>  <span class="kw">else</span> digits = <span class="st">"000"</span>+n:<span class="dt">string</span>;</span>
+<span id="cb4-93"><a href="#cb4-93" aria-hidden="true" tabindex="-1"></a>  <span class="kw">return</span> digits;</span>
+<span id="cb4-94"><a href="#cb4-94" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb4-95"><a href="#cb4-95" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-96"><a href="#cb4-96" aria-hidden="true" tabindex="-1"></a><span class="kw">proc</span> plotPressure(step,run) {</span>
+<span id="cb4-97"><a href="#cb4-97" aria-hidden="true" tabindex="-1"></a>  // <span class="kw">var</span> output: [largerMesh] <span class="dt">real</span>;</span>
+<span id="cb4-98"><a href="#cb4-98" aria-hidden="true" tabindex="-1"></a>  <span class="kw">var</span> output = P;</span>
+<span id="cb4-99"><a href="#cb4-99" aria-hidden="true" tabindex="-1"></a>  <span class="kw">for</span> (i,j) <span class="kw">in</span> output.<span class="kw">domain</span> {</span>
+<span id="cb4-100"><a href="#cb4-100" aria-hidden="true" tabindex="-1"></a>    <span class="kw">if</span> output[i,j] &lt; <span class="fl">0.0</span> <span class="kw">then</span> output[i,j] = <span class="fl">0.0</span>;</span>
+<span id="cb4-101"><a href="#cb4-101" aria-hidden="true" tabindex="-1"></a>    //<span class="kw">if</span> output[i,j] &gt; <span class="fl">0.10</span> <span class="kw">then</span> output[i,j] = <span class="fl">1.0</span>;</span>
+<span id="cb4-102"><a href="#cb4-102" aria-hidden="true" tabindex="-1"></a>  }</span>
+<span id="cb4-103"><a href="#cb4-103" aria-hidden="true" tabindex="-1"></a>  <span class="kw">var</span> smin = min <span class="kw">reduce</span>(output);</span>
+<span id="cb4-104"><a href="#cb4-104" aria-hidden="true" tabindex="-1"></a>  <span class="kw">var</span> smax = max <span class="kw">reduce</span>(output);</span>
+<span id="cb4-105"><a href="#cb4-105" aria-hidden="true" tabindex="-1"></a>  // writeln(smin, <span class="st">"  "</span>, smax);</span>
+<span id="cb4-106"><a href="#cb4-106" aria-hidden="true" tabindex="-1"></a>  <span class="kw">for</span> i <span class="kw">in</span> <span class="dv">1</span>..n {</span>
+<span id="cb4-107"><a href="#cb4-107" aria-hidden="true" tabindex="-1"></a>    <span class="kw">for</span> j <span class="kw">in</span> <span class="dv">1</span>..n {</span>
+<span id="cb4-108"><a href="#cb4-108" aria-hidden="true" tabindex="-1"></a>      <span class="kw">var</span> idx = ((output[j,n-i+<span class="dv">1</span>]-smin)/(smax-smin)*<span class="dv">255</span>):<span class="dt">int</span> + <span class="dv">1</span>; //scale to <span class="dv">1</span>..<span class="dv">256</span></span>
+<span id="cb4-109"><a href="#cb4-109" aria-hidden="true" tabindex="-1"></a>      colour[i,j] = ((cmap[idx,<span class="dv">1</span>]*<span class="dv">255</span>):<span class="dt">int</span>, (cmap[idx,<span class="dv">2</span>]*<span class="dv">255</span>):<span class="dt">int</span>, (cmap[idx,<span class="dv">3</span>]*<span class="dv">255</span>):<span class="dt">int</span>);</span>
+<span id="cb4-110"><a href="#cb4-110" aria-hidden="true" tabindex="-1"></a>    }</span>
+<span id="cb4-111"><a href="#cb4-111" aria-hidden="true" tabindex="-1"></a>  }</span>
+<span id="cb4-112"><a href="#cb4-112" aria-hidden="true" tabindex="-1"></a>  <span class="kw">var</span> pixels = colorToPixel(colour);   // array of pixels</span>
+<span id="cb4-113"><a href="#cb4-113" aria-hidden="true" tabindex="-1"></a>  <span class="kw">var</span> filename = <span class="st">"r"</span> + fourDigits(run) + <span class="st">"s"</span> + fourDigits(step)+<span class="st">".png"</span>;</span>
+<span id="cb4-114"><a href="#cb4-114" aria-hidden="true" tabindex="-1"></a>  // writeln(<span class="st">"writing "</span>, filename);</span>
+<span id="cb4-115"><a href="#cb4-115" aria-hidden="true" tabindex="-1"></a>  writeImage(filename, imageType.png, pixels);</span>
+<span id="cb4-116"><a href="#cb4-116" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <p>You will also need <code>sciplot.chpl</code> (below) that reads a colour map from the <a href="https://raw.githubusercontent.com/razoumov/simdata/refs/heads/main/viridis.csv" target="_blank">CSV file</a>:</p>
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb5"><pre class="sourceCode chpl code-with-copy"><code class="sourceCode chapel"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="kw">use</span> IO;</span>
 <span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a><span class="kw">use</span> List;</span>
@@ -598,7 +570,7 @@ window.Quarto = {
 <span id="cb5-20"><a href="#cb5-20" aria-hidden="true" tabindex="-1"></a>  reader.close();</span>
 <span id="cb5-21"><a href="#cb5-21" aria-hidden="true" tabindex="-1"></a>  <span class="kw">return</span> cmap;</span>
 <span id="cb5-22"><a href="#cb5-22" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<p>To compile and run it:</p>
+<p>To compile and run it for 500 timesteps storing every 50<sup>th</sup> step:</p>
 <!-- ```sh -->
 <!-- git clone https://github.com/razoumov/simdata -->
 <!-- cd simdata -->
@@ -629,15 +601,15 @@ window.Quarto = {
 </div>
 </div>
 <p>To view these images, download them to your laptop:</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb7"><pre class="sourceCode sh code-with-copy"><code class="sourceCode bash"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="ex">laptop</span></span>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb7"><pre class="sourceCode sh code-with-copy"><code class="sourceCode bash"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="co"># laptop</span></span>
 <span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a><span class="fu">scp</span> sfucuda:simdata/r0001s<span class="dt">{0000</span><span class="op">,</span><span class="dt">0050</span><span class="op">,</span><span class="dt">0100</span><span class="op">,</span><span class="dt">0150</span><span class="op">,</span><span class="dt">0200</span><span class="op">,</span><span class="dt">0250</span><span class="op">,</span><span class="dt">0300</span><span class="op">,</span><span class="dt">0350</span><span class="op">,</span><span class="dt">0400</span><span class="op">,</span><span class="dt">0450</span><span class="op">,</span><span class="dt">0500}</span>.png .</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <p>For a single point source:</p>
 <div class="video" style="text-align: center;">
-<p><video src="files/jax/oneSource.mp4" class="img-fluid" style="width:60.0%" controls=""><a href="files/jax/oneSource.mp4">Video</a></video></p>
+<p><video src="files/simdata/oneSource.mp4" class="img-fluid" style="width:60.0%" controls=""><a href="files/simdata/oneSource.mp4">Video</a></video></p>
 </div>
 <p>For two point sources:</p>
 <div class="video" style="text-align: center;">
-<p><video src="files/jax/twoSources.mp4" class="img-fluid" style="width:60.0%" controls=""><a href="files/jax/twoSources.mp4">Video</a></video></p>
+<p><video src="files/simdata/twoSources.mp4" class="img-fluid" style="width:60.0%" controls=""><a href="files/simdata/twoSources.mp4">Video</a></video></p>
 </div>
 </section>
 <section id="some-representative-solutions" class="level2">
@@ -645,53 +617,53 @@ window.Quarto = {
 <p>Here are several example solutions (models 1-7; omitted from the code for brevity). We begin with solutions for point sources at a fixed time, with initial conditions shown on the left and the corresponding solutions on the right:</p>
 <div class="columns">
 <div class="column">
-<p><img src="files/jax/001/frame0000.png" class="img-fluid" style="width:99.0%"></p>
+<p><img src="files/simdata/001/frame0000.png" class="img-fluid" style="width:99.0%"></p>
 </div><div class="column">
-<p><img src="files/jax/001/frame0001.png" class="img-fluid" style="width:99.0%"></p>
+<p><img src="files/simdata/001/frame0001.png" class="img-fluid" style="width:99.0%"></p>
 </div>
 </div>
 <div class="columns">
 <div class="column">
-<p><img src="files/jax/002/frame0000.png" class="img-fluid" style="width:99.0%"></p>
+<p><img src="files/simdata/002/frame0000.png" class="img-fluid" style="width:99.0%"></p>
 </div><div class="column">
-<p><img src="files/jax/002/frame0001.png" class="img-fluid" style="width:99.0%"></p>
+<p><img src="files/simdata/002/frame0001.png" class="img-fluid" style="width:99.0%"></p>
 </div>
 </div>
 <div class="columns">
 <div class="column">
-<p><img src="files/jax/003/frame0000.png" class="img-fluid" style="width:99.0%"></p>
+<p><img src="files/simdata/003/frame0000.png" class="img-fluid" style="width:99.0%"></p>
 </div><div class="column">
-<p><img src="files/jax/003/frame0001.png" class="img-fluid" style="width:99.0%"></p>
+<p><img src="files/simdata/003/frame0001.png" class="img-fluid" style="width:99.0%"></p>
 </div>
 </div>
 <p>Since advection proceeds in the direction of the pressure gradient, a 1D initial pulse produces a flat 1D wave moving horizontally:</p>
 <div class="columns">
 <div class="column">
-<p><img src="files/jax/004/frame0000.png" class="img-fluid" style="width:99.0%"></p>
+<p><img src="files/simdata/004/frame0000.png" class="img-fluid" style="width:99.0%"></p>
 </div><div class="column">
-<p><img src="files/jax/004/frame0001.png" class="img-fluid" style="width:99.0%"></p>
+<p><img src="files/simdata/004/frame0001.png" class="img-fluid" style="width:99.0%"></p>
 </div>
 </div>
 <p>Here we combine 0D (point-source) and 1D (line) features:</p>
 <div class="columns">
 <div class="column">
-<p><img src="files/jax/005/frame0000.png" class="img-fluid" style="width:99.0%"></p>
+<p><img src="files/simdata/005/frame0000.png" class="img-fluid" style="width:99.0%"></p>
 </div><div class="column">
-<p><img src="files/jax/005/frame0001.png" class="img-fluid" style="width:99.0%"></p>
+<p><img src="files/simdata/005/frame0001.png" class="img-fluid" style="width:99.0%"></p>
 </div>
 </div>
 <div class="columns">
 <div class="column">
-<p><img src="files/jax/006/frame0000.png" class="img-fluid" style="width:99.0%"></p>
+<p><img src="files/simdata/006/frame0000.png" class="img-fluid" style="width:99.0%"></p>
 </div><div class="column">
-<p><img src="files/jax/006/frame0001.png" class="img-fluid" style="width:99.0%"></p>
+<p><img src="files/simdata/006/frame0001.png" class="img-fluid" style="width:99.0%"></p>
 </div>
 </div>
 <div class="columns">
 <div class="column">
-<p><img src="files/jax/007/frame0000.png" class="img-fluid" style="width:99.0%"></p>
+<p><img src="files/simdata/007/frame0000.png" class="img-fluid" style="width:99.0%"></p>
 </div><div class="column">
-<p><img src="files/jax/007/frame0001.png" class="img-fluid" style="width:99.0%"></p>
+<p><img src="files/simdata/007/frame0001.png" class="img-fluid" style="width:99.0%"></p>
 </div>
 </div>
 <p>The plan is to feed hundreds or thousands of these runs – the initial conditions and their respective time-dependent solutions – to a deep neural network, to train it to produce a surrogate solution from an arbitrary initial condition.</p>
@@ -710,31 +682,18 @@ window.Quarto = {
 </div>
 </div>
 </section>
-<section id="levels-of-difficulty" class="level2">
-<h2 class="anchored" data-anchor-id="levels-of-difficulty">Levels of difficulty</h2>
+<section id="difficulty-levels" class="level2">
+<h2 class="anchored" data-anchor-id="difficulty-levels">Difficulty levels</h2>
 <p>We will build our neural networks in order of increasing solution complexity:</p>
-<p>   <span style="color: steelblue;">1<span class="math inline">\(^\text{st}\)</span> level:</span> single point source placed randomly into the 2D domain,<br>
-   <span style="color: steelblue;">2<span class="math inline">\(^\text{nd}\)</span> level:</span> 1-5 randomly placed point sources, and<br>
-   <span style="color: steelblue;">3<span class="math inline">\(^\text{rd}\)</span> level:</span> 1-5 point sources or a single linear source, all randomly placed.</p>
+<p>   <span style="color: blue;"><strong>Level 1</strong>:</span> &nbsp; single point source placed randomly into the 2D domain,<br>
+   <span style="color: blue;"><strong>Level 2</strong>:</span> &nbsp; 1-5 randomly placed point sources, and<br>
+   <span style="color: blue;"><strong>Level 3</strong>:</span> &nbsp; 1-5 point sources or a single linear source, all randomly placed.</p>
 </section>
 <section id="prepare-training-and-testing-data" class="level2">
 <h2 class="anchored" data-anchor-id="prepare-training-and-testing-data">Prepare training and testing data</h2>
 <!-- synthetic data generator https://github.com/razoumov/simdata -->
-<!-- ```sh -->
-<!-- laptop -->
-<!-- cd ~/jax -->
-<!-- chpl --fast acoustic2D.chpl -->
-<!-- ./acoustic2D --model=8 --nruns=1 -->
-<!-- ``` -->
-<!-- ```sh -->
-<!-- fir -->
-<!-- cd ~/scratch/jax -->
-<!-- module load chapel-multicore/2.4.0 -->
-<!-- git pull -->
-<!-- chpl --fast acoustic2D.chpl -->
-<!-- salloc --cpus-per-task=8 --mem-per-cpu=7200 --time=1:0:0 --account=def-razoumov-ac --gpus-per-node=h100:1 --reservation=gpu_mig_test -->
 <p>Quick reminder to set our environment with:</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb8"><pre class="sourceCode sh code-with-copy"><code class="sourceCode bash"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="bu">source</span> /project/def-sponsor00/shared/env-jax/bin/activate</span>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb8"><pre class="sourceCode sh code-with-copy"><code class="sourceCode bash"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="bu">source</span> /project/def-sponsor00/shared/env-simdata/bin/activate</span>
 <span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a><span class="ex">module</span> load chapel-multicore</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <p>We will run models 8-9 to generate synthetic data for training a generative AI model for all three levels of difficulty. To run, for example, model 8 once and save every frame for movie creation, we can use the following commands:</p>
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb9"><pre class="sourceCode sh code-with-copy"><code class="sourceCode bash"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="ex">chpl</span> <span class="at">--fast</span> acoustic2D.chpl</span>
@@ -783,31 +742,9 @@ window.Quarto = {
 </div>
 <p>While this network can accurately position the circle around the initial dot (easy to verify with other initial conditions), it fails to reproduce the solution. You can also see this in the training loss evolution: it essentially plateaus at a high value. I tested variants with different spatial downsampling, and even removing downsampling entirely, but that did not help.</p>
 <p>Similarly, U-Nets also struggle with PDEs. While U-Nets are great at identifying and locating patterns, and learning low-frequency shapes, they can’t quite capture high-frequency gradients in a PDE solution. You could try a smoother activation function, increase the depth of the network, play with individual layers, but so far I have not found a good solution for this problem with UNet-type networks.</p>
-<!-- ## PyTorch components -->
-<!-- JAX is a Python package from Google for accelerator-oriented array computation that provides a base for -->
-<!-- various ML libraries. We teach Deep learning with JAX in a [separate -->
-<!-- course](https://mint.westdri.ca/ai/top_fl){target="_blank"}. -->
-<!-- <\!-- - using JAX and the new Flax NNX API -\-> -->
-<!-- In today's workshop we'll be using the new **Flax NNX API** for defining neural networks in JAX: -->
-<!-- - mutable, object-oriented approach that will feel familiar to PyTorch users -->
-<!-- - replaces older Flax Linen API -->
-<!-- - you define a model as a Python class that inherits from `flax.nnx.Module` -->
-<!-- - models are regular Python objects holding their own state -->
-<!-- **Optax** is the de facto gradient processing and optimization library for JAX: -->
-<!-- - `flax.nnx.Optimizer()` lets Flax NNX models to seamlessly use Optax optimizers -->
-<!-- - built around smaller blocks for gradient transformations that you chain together with `optax.chain` to -->
-<!--   create complex gradient processing pipelines -->
-<!-- - the optimizer is separate from the model -->
-<!-- The loss function in JAX workflows is implemented as a Python function that takes the model instance, input -->
-<!-- data, and targets, and returns a scalar loss value. You call this function via -->
-<!-- `nnx.value_and_grad(loss_fn)(model)` that computes both the loss and the new gradients w.r.t. the model -->
-<!-- parameters. -->
-<!-- - JAX documentation <https://jaxstack.ai>{target="_blank"} and <https://jax.dev>{target="_blank"} -->
-<!-- - Flax documentation <https://flax.readthedocs.io>{target="_blank"} -->
-<!-- - High-level videos for learning JAX <https://goo.gle/learn-jax-videos>{target="_blank"} -->
 <!-- ## Convolution kernels -->
-<!-- When you apply a convolutional kernel with `nnx.Conv()`, the model doesn't know what it's supposed to "see" -->
-<!-- yet. To start the learning process, JAX/Flax fills the kernel with small random numbers and in such a way that -->
+<!-- When you apply a convolutional kernel, the model doesn't know what it's supposed to "see" -->
+<!-- yet. To start the learning process, PyTorch fills the kernel with small random numbers and in such a way that -->
 <!-- the weights are varied enough that the neurons don't all learn the same thing, and also small enough that the -->
 <!-- math doesn't "explode" during the first pass. -->
 <!-- For a 3x3 convolution, the kernel is a 4D array. If `in_features=1` and `out_features=64`, the kernel shape is -->
@@ -818,7 +755,7 @@ window.Quarto = {
 </section>
 <section id="temporal-dimension" class="level2">
 <h2 class="anchored" data-anchor-id="temporal-dimension">Temporal dimension</h2>
-<p>From a temporal standpoint, we chose one of the most demanding problems for model convergence:</p>
+<!-- From a temporal standpoint, we chose one of the most demanding problems for model convergence: -->
 <table class="caption-top table">
 <caption>A <em>neural operator</em> is a mapping between discretized function spaces</caption>
 <colgroup>
@@ -842,14 +779,14 @@ window.Quarto = {
 <td style="text-align: center;">✓</td>
 <td style="text-align: center;">initial conditions</td>
 <td style="text-align: center;">solution at a later, fixed time</td>
-<td style="text-align: center;">very difficult: large gap between the initial conditions and the solution</td>
+<td style="text-align: center;">difficult: large gap between the initial conditions and the solution</td>
 <td style="text-align: center;"></td>
 </tr>
 <tr class="even">
 <td style="text-align: center;">✓</td>
 <td style="text-align: center;">initial conditions</td>
 <td style="text-align: center;">solution for all time steps</td>
-<td style="text-align: center;">difficult</td>
+<td style="text-align: center;">doable</td>
 <td style="text-align: center;"></td>
 </tr>
 <tr class="odd">
@@ -872,9 +809,8 @@ window.Quarto = {
 </section>
 <section id="fourier-neural-operator-fno" class="level2">
 <h2 class="anchored" data-anchor-id="fourier-neural-operator-fno">Fourier Neural Operator (FNO)</h2>
-<!-- neural operators: FNO, U-NO, DeepONet -->
 <p>What we need is a neural operator: a network designed to learn mappings between function spaces across 2D grids at different resolutions, while capturing both local and global modes.</p>
-<p>Specifically, we’ll use a Fourier neural operator (FNO), which represents 2D arrays in Fourier space at each layer. Fourier Neural Operator (FNOs) were pioneered by Li et al.&nbsp;in 2020 – see the diagram below copied from their original paper.</p>
+<p>Of all available neural operators – Fourier Neural Operators, Graph Neural Operators, Wavelet Neural Operators, Convolutional Neural Operators, U-shaped Neural Operators, … – we’ll use a Fourier Neural Operator (FNO), which represents 2D arrays in Fourier space at each layer. Fourier Neural Operator (FNOs) were pioneered by Li et al.&nbsp;in 2020 – see the diagram below copied from their original paper.</p>
 <div style="text-align: center;">
 <div class="quarto-figure quarto-figure-center">
 <figure class="figure">
@@ -895,48 +831,198 @@ window.Quarto = {
 <li>a local linear transform <span class="math inline">\(\cal{W}\)</span> for a local skip connection</li>
 </ol></li>
 </ul>
-<p>In a nutshell, since we apply convolutions in the Fourier (spectral) space, we automatically get multiscale properties, i.e.&nbsp;the ability to reconstruct shapes of different sizes from the training set solutions. This is ideal for physics-informed ML and for solving PDEs.</p>
-<p>Another appealing property of FNOs is their ability to generate solutions at higher spatial resolution than those used during training, effectively enabling super-resolution of numerical solutions.</p>
+<p>In a nutshell, since we apply convolutions in the Fourier (spectral) space, we automatically get multiscale properties, i.e.&nbsp;the ability to reconstruct shapes of different sizes from the training set solutions. This works really well for physics-informed ML and for solving PDEs.</p>
+<p>Another appealing property of FNOs is their ability to generate solutions at <em>higher spatial resolution</em> than those used during training, effectively enabling super-resolution of numerical solutions.</p>
 <!-- - captures global patterns by filtering Fourier coefficients -->
 <p>Now let’s take a look at our network architecture in detail.</p>
-<p>In the file <code>fourierModule.py</code>, we define a class <code>SpectralConv2d</code> for our basic spectral convolution layer:</p>
-<p>abc</p>
+<!-- This code implements a 2D Fourier Neural Operator (FNO2d) in PyTorch. -->
+<p>In the file <code>fourierModule.py</code>, the <code>FNO2d</code> class defines the high-level network architecture that combines multiple Fourier blocks with lifting and projection layers:</p>
 <ul>
-<li>the matrix multiplication <code>jnp.einsum()</code> inside <code>SpectralConv2d</code> performs a frequency-domain linear transformation, which is the mathematical equivalent of a convolution in the spatial domain</li>
-<li>we matrix-multiply the input frequencies and the learnable weights across the input (i) and output (o) channels</li>
-<li>since we perform a Fourier transform on real-valued data, the output in the frequency domain has some redundancies (symmetries) ⇨ we need to consider only two quadrants in the 2D frequency domain</li>
+<li>takes a 2D initial field (B, 1, H, W)</li>
+<li>predicts all <code>out_steps</code> (default 50) future frames</li>
+<li>the (B, 2, H, W) coordinate grid is generated on the fly inside <code>FNO2d.get_grid()</code> and <code>FNO2d.forward()</code> for every batch and every input resolution H<span class="math inline">\(\times\)</span>W</li>
+<li>pairs each spectral layer with parallel 1x1 convolution branch (<code>nn.Conv2d</code>)</li>
+<li>there are <code>num_layers</code> (default 4) of each layer</li>
+</ul>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb12"><pre class="sourceCode py code-with-copy"><code class="sourceCode python"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> FNO2d(nn.Module):</span>
+<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a>    <span class="co">"""</span></span>
+<span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a><span class="co">    Maps initial condition u0 (1 channel + 2 spatial coordinates = 3 input channels)</span></span>
+<span id="cb12-4"><a href="#cb12-4" aria-hidden="true" tabindex="-1"></a><span class="co">    directly to all out_steps future timesteps (out_steps output channels).</span></span>
+<span id="cb12-5"><a href="#cb12-5" aria-hidden="true" tabindex="-1"></a><span class="co">    """</span></span>
+<span id="cb12-6"><a href="#cb12-6" aria-hidden="true" tabindex="-1"></a>    <span class="kw">def</span> <span class="fu">__init__</span>(<span class="va">self</span>, out_steps<span class="op">=</span><span class="dv">50</span>, modes1<span class="op">=</span><span class="dv">24</span>, modes2<span class="op">=</span><span class="dv">24</span>, width<span class="op">=</span><span class="dv">32</span>, num_layers<span class="op">=</span><span class="dv">4</span>):</span>
+<span id="cb12-7"><a href="#cb12-7" aria-hidden="true" tabindex="-1"></a>        <span class="bu">super</span>().<span class="fu">__init__</span>()</span>
+<span id="cb12-8"><a href="#cb12-8" aria-hidden="true" tabindex="-1"></a>        <span class="va">self</span>.out_steps <span class="op">=</span> out_steps</span>
+<span id="cb12-9"><a href="#cb12-9" aria-hidden="true" tabindex="-1"></a>        <span class="va">self</span>.modes1 <span class="op">=</span> modes1</span>
+<span id="cb12-10"><a href="#cb12-10" aria-hidden="true" tabindex="-1"></a>        <span class="va">self</span>.modes2 <span class="op">=</span> modes2</span>
+<span id="cb12-11"><a href="#cb12-11" aria-hidden="true" tabindex="-1"></a>        <span class="va">self</span>.width <span class="op">=</span> width</span>
+<span id="cb12-12"><a href="#cb12-12" aria-hidden="true" tabindex="-1"></a>        <span class="va">self</span>.lift <span class="op">=</span> nn.Linear(<span class="dv">3</span>, <span class="va">self</span>.width)</span>
+<span id="cb12-13"><a href="#cb12-13" aria-hidden="true" tabindex="-1"></a>        <span class="co"># truncate high Fourier modes (above modes1/modes2) =&gt; omit sharp local features and fine gradients</span></span>
+<span id="cb12-14"><a href="#cb12-14" aria-hidden="true" tabindex="-1"></a>        <span class="va">self</span>.conv_layers <span class="op">=</span> nn.ModuleList([</span>
+<span id="cb12-15"><a href="#cb12-15" aria-hidden="true" tabindex="-1"></a>            SpectralConv2d(<span class="va">self</span>.width, <span class="va">self</span>.width, <span class="va">self</span>.modes1, <span class="va">self</span>.modes2)</span>
+<span id="cb12-16"><a href="#cb12-16" aria-hidden="true" tabindex="-1"></a>            <span class="cf">for</span> _ <span class="kw">in</span> <span class="bu">range</span>(num_layers)</span>
+<span id="cb12-17"><a href="#cb12-17" aria-hidden="true" tabindex="-1"></a>        ])</span>
+<span id="cb12-18"><a href="#cb12-18" aria-hidden="true" tabindex="-1"></a>        <span class="co"># num_layers=4 (by default) 1x1 2D convolutions, one per Fourier block</span></span>
+<span id="cb12-19"><a href="#cb12-19" aria-hidden="true" tabindex="-1"></a>        <span class="co"># capture local / high-frequency detail</span></span>
+<span id="cb12-20"><a href="#cb12-20" aria-hidden="true" tabindex="-1"></a>        <span class="co"># operate directly in physical space at every grid point and preserves local space interactions</span></span>
+<span id="cb12-21"><a href="#cb12-21" aria-hidden="true" tabindex="-1"></a>        <span class="va">self</span>.w_layers <span class="op">=</span> nn.ModuleList([</span>
+<span id="cb12-22"><a href="#cb12-22" aria-hidden="true" tabindex="-1"></a>            nn.Conv2d(<span class="va">self</span>.width, <span class="va">self</span>.width, kernel_size<span class="op">=</span><span class="dv">1</span>)</span>
+<span id="cb12-23"><a href="#cb12-23" aria-hidden="true" tabindex="-1"></a>            <span class="cf">for</span> _ <span class="kw">in</span> <span class="bu">range</span>(num_layers)</span>
+<span id="cb12-24"><a href="#cb12-24" aria-hidden="true" tabindex="-1"></a>        ])</span>
+<span id="cb12-25"><a href="#cb12-25" aria-hidden="true" tabindex="-1"></a>        <span class="va">self</span>.proj1 <span class="op">=</span> nn.Linear(<span class="va">self</span>.width, <span class="dv">128</span>)</span>
+<span id="cb12-26"><a href="#cb12-26" aria-hidden="true" tabindex="-1"></a>        <span class="va">self</span>.proj2 <span class="op">=</span> nn.Linear(<span class="dv">128</span>, <span class="va">self</span>.out_steps)</span>
+<span id="cb12-27"><a href="#cb12-27" aria-hidden="true" tabindex="-1"></a>    <span class="kw">def</span> get_grid(<span class="va">self</span>, shape: <span class="bu">tuple</span>[<span class="bu">int</span>, <span class="bu">int</span>], device: torch.device) <span class="op">-&gt;</span> torch.Tensor:</span>
+<span id="cb12-28"><a href="#cb12-28" aria-hidden="true" tabindex="-1"></a>        height, width <span class="op">=</span> shape</span>
+<span id="cb12-29"><a href="#cb12-29" aria-hidden="true" tabindex="-1"></a>        grid_y <span class="op">=</span> torch.linspace(<span class="fl">0.0</span>, <span class="fl">1.0</span>, height, device<span class="op">=</span>device).view(<span class="dv">1</span>, <span class="dv">1</span>, height, <span class="dv">1</span>).expand(<span class="dv">1</span>, <span class="dv">1</span>, height, width)</span>
+<span id="cb12-30"><a href="#cb12-30" aria-hidden="true" tabindex="-1"></a>        grid_x <span class="op">=</span> torch.linspace(<span class="fl">0.0</span>, <span class="fl">1.0</span>, width, device<span class="op">=</span>device).view(<span class="dv">1</span>, <span class="dv">1</span>, <span class="dv">1</span>, width).expand(<span class="dv">1</span>, <span class="dv">1</span>, height, width)</span>
+<span id="cb12-31"><a href="#cb12-31" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> torch.cat((grid_x, grid_y), dim<span class="op">=</span><span class="dv">1</span>)  <span class="co"># (1, 2, nx, ny)</span></span>
+<span id="cb12-32"><a href="#cb12-32" aria-hidden="true" tabindex="-1"></a>    <span class="kw">def</span> forward(<span class="va">self</span>, x: torch.Tensor) <span class="op">-&gt;</span> torch.Tensor:</span>
+<span id="cb12-33"><a href="#cb12-33" aria-hidden="true" tabindex="-1"></a>        <span class="co"># takes initial condition x of shape (B, 1, height, width)</span></span>
+<span id="cb12-34"><a href="#cb12-34" aria-hidden="true" tabindex="-1"></a>        <span class="co"># x: (B, 1, nx, ny)</span></span>
+<span id="cb12-35"><a href="#cb12-35" aria-hidden="true" tabindex="-1"></a>        batch_size, _, height, width <span class="op">=</span> x.shape</span>
+<span id="cb12-36"><a href="#cb12-36" aria-hidden="true" tabindex="-1"></a>        grid <span class="op">=</span> <span class="va">self</span>.get_grid((height, width), x.device).expand(batch_size, <span class="op">-</span><span class="dv">1</span>, <span class="op">-</span><span class="dv">1</span>, <span class="op">-</span><span class="dv">1</span>)</span>
+<span id="cb12-37"><a href="#cb12-37" aria-hidden="true" tabindex="-1"></a>        <span class="co"># Concatenate initial state and spatial coordinates -&gt; (B, nx, ny, 3)</span></span>
+<span id="cb12-38"><a href="#cb12-38" aria-hidden="true" tabindex="-1"></a>        h <span class="op">=</span> torch.cat((x, grid), dim<span class="op">=</span><span class="dv">1</span>).permute(<span class="dv">0</span>, <span class="dv">2</span>, <span class="dv">3</span>, <span class="dv">1</span>)</span>
+<span id="cb12-39"><a href="#cb12-39" aria-hidden="true" tabindex="-1"></a>        h <span class="op">=</span> <span class="va">self</span>.lift(h).permute(<span class="dv">0</span>, <span class="dv">3</span>, <span class="dv">1</span>, <span class="dv">2</span>)  <span class="co"># (B, width, nx, ny)</span></span>
+<span id="cb12-40"><a href="#cb12-40" aria-hidden="true" tabindex="-1"></a>        <span class="cf">for</span> idx, (conv, w) <span class="kw">in</span> <span class="bu">enumerate</span>(<span class="bu">zip</span>(<span class="va">self</span>.conv_layers, <span class="va">self</span>.w_layers)):</span>
+<span id="cb12-41"><a href="#cb12-41" aria-hidden="true" tabindex="-1"></a>            h <span class="op">=</span> conv(h) <span class="op">+</span> w(h)</span>
+<span id="cb12-42"><a href="#cb12-42" aria-hidden="true" tabindex="-1"></a>            <span class="cf">if</span> idx <span class="op">&lt;</span> <span class="bu">len</span>(<span class="va">self</span>.conv_layers) <span class="op">-</span> <span class="dv">1</span>:</span>
+<span id="cb12-43"><a href="#cb12-43" aria-hidden="true" tabindex="-1"></a>                h <span class="op">=</span> F.gelu(h)</span>
+<span id="cb12-44"><a href="#cb12-44" aria-hidden="true" tabindex="-1"></a>        <span class="co"># project channel dimension to all 50 timesteps -&gt; (B, 50, nx, ny)</span></span>
+<span id="cb12-45"><a href="#cb12-45" aria-hidden="true" tabindex="-1"></a>        out <span class="op">=</span> h.permute(<span class="dv">0</span>, <span class="dv">2</span>, <span class="dv">3</span>, <span class="dv">1</span>)</span>
+<span id="cb12-46"><a href="#cb12-46" aria-hidden="true" tabindex="-1"></a>        out <span class="op">=</span> F.gelu(<span class="va">self</span>.proj1(out))</span>
+<span id="cb12-47"><a href="#cb12-47" aria-hidden="true" tabindex="-1"></a>        out <span class="op">=</span> <span class="va">self</span>.proj2(out).permute(<span class="dv">0</span>, <span class="dv">3</span>, <span class="dv">1</span>, <span class="dv">2</span>)</span>
+<span id="cb12-48"><a href="#cb12-48" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> out</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>We also define our basic spectral convolution layer inside the <code>SpectralConv2d</code> class:</p>
+<ul>
+<li><code>SpectralConv2d</code> is the core Fourier layer that multiplies selected frequency modes by learnable complex weights</li>
+<li>takes the following:
+<ul>
+<li>in_channels</li>
+<li>out_channels</li>
+<li>modes1 = number of low-frequency modes to keep along height</li>
+<li>modes2 = number of low-frequency modes to keep along width</li>
+</ul></li>
+<li>the matrix multiplication <code>torch.einsum()</code> performs a frequency-domain linear transformation, which is the mathematical equivalent of a convolution in the spatial domain
+<ul>
 <li>the notation “bixy,ioxy-&gt;boxy” describes mapping of input/output dimensions for the complex matrix multiplication at every frequency coordinate: <code>b</code> = batch size, <code>i</code> = number of input channels, <code>o</code> = number of output channels, <code>x</code> and <code>y</code> = 2D frequency coordinates</li>
+</ul></li>
+<li>since we perform a Fourier transform on real-valued data, the output in the frequency domain has some redundancies (symmetries) &nbsp;<span class="math inline">\(\Rightarrow\)</span>&nbsp; we need to consider only two quadrants in the 2D frequency domain</li>
 <li><code>self.weights1</code> and <code>self.weights2</code> are learnable weights for positive and negative frequencies in both spatial dimensions</li>
 </ul>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb12"><pre class="sourceCode py code-with-copy"><code class="sourceCode python"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> SpectralConv2d(nn.Module):   <span class="co"># spectral convolution layer = the FNO core</span></span>
-<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a>    ...</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<p>We stack four of these spectral convolution layers in our network, each with a parallel skip connection:</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb13"><pre class="sourceCode py code-with-copy"><code class="sourceCode python"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> FNO2d(nn.Module):   <span class="co"># high-level network architecture</span></span>
-<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a>    ...</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<p>We also define the loss function:</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb14"><pre class="sourceCode py code-with-copy"><code class="sourceCode python"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> RelativeL2Loss(nn.Module):</span>
-<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a>    <span class="kw">def</span> forward(<span class="va">self</span>, pred: torch.Tensor, target: torch.Tensor) <span class="op">-&gt;</span> torch.Tensor:</span>
-<span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a>        batch_size <span class="op">=</span> pred.shape[<span class="dv">0</span>]</span>
-<span id="cb14-4"><a href="#cb14-4" aria-hidden="true" tabindex="-1"></a>        pred_flat <span class="op">=</span> pred.reshape(batch_size, <span class="op">-</span><span class="dv">1</span>)</span>
-<span id="cb14-5"><a href="#cb14-5" aria-hidden="true" tabindex="-1"></a>        target_flat <span class="op">=</span> target.reshape(batch_size, <span class="op">-</span><span class="dv">1</span>)</span>
-<span id="cb14-6"><a href="#cb14-6" aria-hidden="true" tabindex="-1"></a>        diff_norm <span class="op">=</span> torch.norm(pred_flat <span class="op">-</span> target_flat, p<span class="op">=</span><span class="dv">2</span>, dim<span class="op">=</span><span class="dv">1</span>)</span>
-<span id="cb14-7"><a href="#cb14-7" aria-hidden="true" tabindex="-1"></a>        target_norm <span class="op">=</span> torch.norm(target_flat, p<span class="op">=</span><span class="dv">2</span>, dim<span class="op">=</span><span class="dv">1</span>) <span class="op">+</span> <span class="fl">1e-8</span></span>
-<span id="cb14-8"><a href="#cb14-8" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> torch.mean(diff_norm <span class="op">/</span> target_norm)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<!-- - we matrix-multiply the input frequencies and the learnable weights across the input (i) and output (o) -->
+<!--   channels -->
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb13"><pre class="sourceCode py code-with-copy"><code class="sourceCode python"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> SpectralConv2d(nn.Module):</span>
+<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a>    <span class="kw">def</span> <span class="fu">__init__</span>(<span class="va">self</span>, in_channels: <span class="bu">int</span>, out_channels: <span class="bu">int</span>, modes1: <span class="bu">int</span>, modes2: <span class="bu">int</span>):</span>
+<span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a>        <span class="bu">super</span>().<span class="fu">__init__</span>()</span>
+<span id="cb13-4"><a href="#cb13-4" aria-hidden="true" tabindex="-1"></a>        <span class="va">self</span>.in_channels <span class="op">=</span> in_channels</span>
+<span id="cb13-5"><a href="#cb13-5" aria-hidden="true" tabindex="-1"></a>        <span class="va">self</span>.out_channels <span class="op">=</span> out_channels</span>
+<span id="cb13-6"><a href="#cb13-6" aria-hidden="true" tabindex="-1"></a>        <span class="va">self</span>.modes1 <span class="op">=</span> modes1  <span class="co"># number of Fourier modes along height (y)</span></span>
+<span id="cb13-7"><a href="#cb13-7" aria-hidden="true" tabindex="-1"></a>        <span class="va">self</span>.modes2 <span class="op">=</span> modes2  <span class="co"># number of Fourier modes along width (x)</span></span>
+<span id="cb13-8"><a href="#cb13-8" aria-hidden="true" tabindex="-1"></a>        scale <span class="op">=</span> <span class="fl">1.0</span> <span class="op">/</span> (in_channels <span class="op">*</span> out_channels)</span>
+<span id="cb13-9"><a href="#cb13-9" aria-hidden="true" tabindex="-1"></a>        <span class="co"># learnable weights initialization, both of shape (in_channels, out_channels, modes1, modes2), type torch.complex64</span></span>
+<span id="cb13-10"><a href="#cb13-10" aria-hidden="true" tabindex="-1"></a>        <span class="va">self</span>.weights1 <span class="op">=</span> nn.Parameter(scale <span class="op">*</span> torch.randn(in_channels, out_channels, modes1, modes2, dtype<span class="op">=</span>torch.cfloat))</span>
+<span id="cb13-11"><a href="#cb13-11" aria-hidden="true" tabindex="-1"></a>        <span class="va">self</span>.weights2 <span class="op">=</span> nn.Parameter(scale <span class="op">*</span> torch.randn(in_channels, out_channels, modes1, modes2, dtype<span class="op">=</span>torch.cfloat))</span>
+<span id="cb13-12"><a href="#cb13-12" aria-hidden="true" tabindex="-1"></a>    <span class="kw">def</span> compl_mul2d(<span class="va">self</span>, input_fft: torch.Tensor, weights: torch.Tensor) <span class="op">-&gt;</span> torch.Tensor:</span>
+<span id="cb13-13"><a href="#cb13-13" aria-hidden="true" tabindex="-1"></a>        <span class="co"># (batch, in_c, m1, m2) x (in_c, out_c, m1, m2) -&gt; (batch, out_c, m1, m2)</span></span>
+<span id="cb13-14"><a href="#cb13-14" aria-hidden="true" tabindex="-1"></a>        <span class="co"># complex multiplication and sum over in_channels (i), mixing channels keeping each Fourier mode separate (diagonal in frequency space, which corresponds to a global convolution in physical space)</span></span>
+<span id="cb13-15"><a href="#cb13-15" aria-hidden="true" tabindex="-1"></a>        <span class="co"># b = batch index, i = input channel, o = output channel, x/y = retained frequency indices</span></span>
+<span id="cb13-16"><a href="#cb13-16" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> torch.einsum(<span class="st">"bixy,ioxy-&gt;boxy"</span>, input_fft, weights)</span>
+<span id="cb13-17"><a href="#cb13-17" aria-hidden="true" tabindex="-1"></a>    <span class="kw">def</span> forward(<span class="va">self</span>, x: torch.Tensor) <span class="op">-&gt;</span> torch.Tensor:</span>
+<span id="cb13-18"><a href="#cb13-18" aria-hidden="true" tabindex="-1"></a>        batch_size, _, height, width <span class="op">=</span> x.shape</span>
+<span id="cb13-19"><a href="#cb13-19" aria-hidden="true" tabindex="-1"></a>        <span class="co"># compute real 2D FFT: shape (B, C, nx, ny // 2 + 1)   # real-valued input =&gt; its Fourier transform has symmetry =&gt; ny//2+1</span></span>
+<span id="cb13-20"><a href="#cb13-20" aria-hidden="true" tabindex="-1"></a>        x_ft <span class="op">=</span> torch.fft.rfft2(x, norm<span class="op">=</span><span class="st">"ortho"</span>)   <span class="co"># transform each 2D slice into frequency space</span></span>
+<span id="cb13-21"><a href="#cb13-21" aria-hidden="true" tabindex="-1"></a>        <span class="co"># clamp modes safely in case resolution is smaller than modes</span></span>
+<span id="cb13-22"><a href="#cb13-22" aria-hidden="true" tabindex="-1"></a>        m1 <span class="op">=</span> <span class="bu">min</span>(<span class="va">self</span>.modes1, height)</span>
+<span id="cb13-23"><a href="#cb13-23" aria-hidden="true" tabindex="-1"></a>        m2 <span class="op">=</span> <span class="bu">min</span>(<span class="va">self</span>.modes2, x_ft.shape[<span class="op">-</span><span class="dv">1</span>])</span>
+<span id="cb13-24"><a href="#cb13-24" aria-hidden="true" tabindex="-1"></a>        <span class="co"># allocate output spectrum</span></span>
+<span id="cb13-25"><a href="#cb13-25" aria-hidden="true" tabindex="-1"></a>        out_ft <span class="op">=</span> torch.zeros(</span>
+<span id="cb13-26"><a href="#cb13-26" aria-hidden="true" tabindex="-1"></a>            batch_size, <span class="va">self</span>.out_channels, height, x_ft.shape[<span class="op">-</span><span class="dv">1</span>],</span>
+<span id="cb13-27"><a href="#cb13-27" aria-hidden="true" tabindex="-1"></a>            dtype<span class="op">=</span>torch.cfloat, device<span class="op">=</span>x.device</span>
+<span id="cb13-28"><a href="#cb13-28" aria-hidden="true" tabindex="-1"></a>        )</span>
+<span id="cb13-29"><a href="#cb13-29" aria-hidden="true" tabindex="-1"></a>        <span class="co"># apply learned mode weights</span></span>
+<span id="cb13-30"><a href="#cb13-30" aria-hidden="true" tabindex="-1"></a>        <span class="co"># positive and negative frequencies along height</span></span>
+<span id="cb13-31"><a href="#cb13-31" aria-hidden="true" tabindex="-1"></a>        out_ft[:, :, :m1, :m2] <span class="op">=</span> <span class="va">self</span>.compl_mul2d(x_ft[:, :, :m1, :m2], <span class="va">self</span>.weights1[:, :, :m1, :m2])</span>
+<span id="cb13-32"><a href="#cb13-32" aria-hidden="true" tabindex="-1"></a>        out_ft[:, :, <span class="op">-</span>m1:, :m2] <span class="op">=</span> <span class="va">self</span>.compl_mul2d(x_ft[:, :, <span class="op">-</span>m1:, :m2], <span class="va">self</span>.weights2[:, :, :m1, :m2])</span>
+<span id="cb13-33"><a href="#cb13-33" aria-hidden="true" tabindex="-1"></a>        <span class="co"># inverse 2D FFT: convert the filtered spectrum back to a tensor of shape (batch_size, out_channels, height, width)</span></span>
+<span id="cb13-34"><a href="#cb13-34" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> torch.fft.irfft2(out_ft, s<span class="op">=</span>(height, width), norm<span class="op">=</span><span class="st">"ortho"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>We stack four of these spectral convolution layers in our network.</p>
+<p>Here is a high-level view of the input/output of each layer:</p>
+<div id="tbl-fno2d-flow" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-fno2d-flow-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Table&nbsp;1: Data flow and tensor shapes through <code>FNO2d</code>.
+</figcaption>
+<div aria-describedby="tbl-fno2d-flow-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<table class="caption-top table">
+<colgroup>
+<col style="width: 21%">
+<col style="width: 26%">
+<col style="width: 26%">
+<col style="width: 26%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Step</th>
+<th style="text-align: center;">Input shape</th>
+<th style="text-align: center;">What happens</th>
+<th style="text-align: center;">Output shape</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">1. Grid &amp; input preparation <code>get_grid</code> + <code>torch.cat</code></td>
+<td style="text-align: center;"><code>(B, 1, H, W)</code></td>
+<td style="text-align: center;">Adds normalized <code>(x, y)</code> coordinates to the initial state</td>
+<td style="text-align: center;"><code>(B, 3, H, W)</code></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">2. Lifting (<code>self.lift</code>)</td>
+<td style="text-align: center;"><code>(B, H, W, 3)</code></td>
+<td style="text-align: center;">Expands 3 channels into a higher-dimensional feature space</td>
+<td style="text-align: center;"><code>(B, width, H, W)</code></td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">3. Four Fourier blocks</td>
+<td style="text-align: center;"><code>(B, width, H, W)</code></td>
+<td style="text-align: center;">Mixes global frequency patterns + local pointwise patterns + GELU activation function</td>
+<td style="text-align: center;"><code>(B, width, H, W)</code></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">4. Projection (<code>proj1</code>, <code>proj2</code>)</td>
+<td style="text-align: center;"><code>(B, H, W, width)</code></td>
+<td style="text-align: center;">Maps feature channels down to <code>out_steps</code> (default <code>50</code>)</td>
+<td style="text-align: center;"><code>(B, 50, H, W)</code></td>
+</tr>
+</tbody>
+</table>
+</div>
+</figure>
+</div>
 </section>
 <section id="training" class="level2">
 <h2 class="anchored" data-anchor-id="training">Training</h2>
+<p>Let’s store our training workflow in a separate file <code>train.py</code>:</p>
 <p>We start by loading all the necessary libraries:</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb15"><pre class="sourceCode py code-with-copy"><code class="sourceCode python"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> os, argparse, sys</span>
-<span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> pathlib <span class="im">import</span> Path</span>
-<span id="cb15-3"><a href="#cb15-3" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> glob <span class="im">import</span> glob</span>
-<span id="cb15-4"><a href="#cb15-4" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
-<span id="cb15-5"><a href="#cb15-5" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> PIL <span class="im">import</span> Image</span>
-<span id="cb15-6"><a href="#cb15-6" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> torch</span>
-<span id="cb15-7"><a href="#cb15-7" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> torch.nn <span class="im">as</span> nn</span>
-<span id="cb15-8"><a href="#cb15-8" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> torch.utils.data <span class="im">import</span> TensorDataset, DataLoader</span>
-<span id="cb15-9"><a href="#cb15-9" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> tqdm <span class="im">import</span> tqdm</span>
-<span id="cb15-10"><a href="#cb15-10" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> fourierModule <span class="im">import</span> FNO2d</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<p>Our training script will read two command-line arguments to set the training directory and the output checkpoint file (into which we’ll be saving our weights from training):</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb14"><pre class="sourceCode py code-with-copy"><code class="sourceCode python"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> os, argparse, sys</span>
+<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> pathlib <span class="im">import</span> Path</span>
+<span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> glob <span class="im">import</span> glob</span>
+<span id="cb14-4"><a href="#cb14-4" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
+<span id="cb14-5"><a href="#cb14-5" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> PIL <span class="im">import</span> Image</span>
+<span id="cb14-6"><a href="#cb14-6" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> torch</span>
+<span id="cb14-7"><a href="#cb14-7" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> torch.nn <span class="im">as</span> nn</span>
+<span id="cb14-8"><a href="#cb14-8" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> torch.utils.data <span class="im">import</span> TensorDataset, DataLoader</span>
+<span id="cb14-9"><a href="#cb14-9" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> tqdm <span class="im">import</span> tqdm</span>
+<span id="cb14-10"><a href="#cb14-10" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> fourierModule <span class="im">import</span> FNO2d</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Across each batch, we’ll be computing the average relative (dimensionless) error – define it inside a loss function:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb15"><pre class="sourceCode py code-with-copy"><code class="sourceCode python"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> RelativeL2Loss(nn.Module):</span>
+<span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a>    <span class="kw">def</span> forward(<span class="va">self</span>, pred: torch.Tensor, target: torch.Tensor) <span class="op">-&gt;</span> torch.Tensor:</span>
+<span id="cb15-3"><a href="#cb15-3" aria-hidden="true" tabindex="-1"></a>        batch_size <span class="op">=</span> pred.shape[<span class="dv">0</span>]</span>
+<span id="cb15-4"><a href="#cb15-4" aria-hidden="true" tabindex="-1"></a>        pred_flat <span class="op">=</span> pred.reshape(batch_size, <span class="op">-</span><span class="dv">1</span>)</span>
+<span id="cb15-5"><a href="#cb15-5" aria-hidden="true" tabindex="-1"></a>        target_flat <span class="op">=</span> target.reshape(batch_size, <span class="op">-</span><span class="dv">1</span>)</span>
+<span id="cb15-6"><a href="#cb15-6" aria-hidden="true" tabindex="-1"></a>        diff_norm <span class="op">=</span> torch.norm(pred_flat <span class="op">-</span> target_flat, p<span class="op">=</span><span class="dv">2</span>, dim<span class="op">=</span><span class="dv">1</span>)</span>
+<span id="cb15-7"><a href="#cb15-7" aria-hidden="true" tabindex="-1"></a>        target_norm <span class="op">=</span> torch.norm(target_flat, p<span class="op">=</span><span class="dv">2</span>, dim<span class="op">=</span><span class="dv">1</span>) <span class="op">+</span> <span class="fl">1e-8</span> <span class="co"># epsilon to prevent division by zero</span></span>
+<span id="cb15-8"><a href="#cb15-8" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> torch.mean(diff_norm <span class="op">/</span> target_norm)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Our training script will read two command-line arguments to set the training directory and the output checkpoint file path (into which we’ll be saving our weights from training):</p>
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb16"><pre class="sourceCode py code-with-copy"><code class="sourceCode python"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a>parser <span class="op">=</span> argparse.ArgumentParser(description<span class="op">=</span><span class="st">"Process required arguments"</span>)</span>
 <span id="cb16-2"><a href="#cb16-2" aria-hidden="true" tabindex="-1"></a>parser.add_argument(<span class="st">"-m"</span>, <span class="st">"--model"</span>, <span class="bu">type</span><span class="op">=</span>Path, required<span class="op">=</span><span class="va">True</span>, <span class="bu">help</span><span class="op">=</span><span class="st">"Path to converged model"</span>)</span>
 <span id="cb16-3"><a href="#cb16-3" aria-hidden="true" tabindex="-1"></a>parser.add_argument(<span class="st">"-d"</span>, <span class="st">"--dir"</span>, <span class="bu">type</span><span class="op">=</span>Path, required<span class="op">=</span><span class="va">True</span>, <span class="bu">help</span><span class="op">=</span><span class="st">"Training directory"</span>)</span>
@@ -973,25 +1059,20 @@ window.Quarto = {
 <span id="cb18-2"><a href="#cb18-2" aria-hidden="true" tabindex="-1"></a>                      <span class="cf">else</span> <span class="st">"mps"</span> <span class="cf">if</span> torch.backends.mps.is_available()</span>
 <span id="cb18-3"><a href="#cb18-3" aria-hidden="true" tabindex="-1"></a>                      <span class="cf">else</span> <span class="st">"cpu"</span>)</span>
 <span id="cb18-4"><a href="#cb18-4" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"Using device:"</span>, device)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<!-- <\!-- For a Fourier Neural Operator (FNO), the "best" optimizer is almost universally Adam (or its variant AdamW). -\-> -->
-<!-- As the model is now larger, set `batchSize = 4` in `train.py` to fit it into memory, then run training as -->
-<!-- usual: -->
-<!-- ```sh -->
-<!-- rm weights??? -->
-<!-- srun --time=0:30:0 --mem-per-cpu=3600 --gpus-per-node=2g.10gb:1 python -u train.py -->
-<!-- ``` -->
-<!-- Since FNOs operate in the frequency domain, the gradients for different modes can vary significantly in -->
-<!-- magnitude. Adaptive optimizers like Adam are particularly effective here because they normalize these -->
-<!-- gradients, ensuring that high-frequency and low-frequency modes are updated at a compatible scale. -->
-<p>Next, we set the model parameters and define the model:</p>
+<p>Next, we set the model parameters and define the model. For an FNO, the “best” optimizer is almost universally Adam or its variant AdamW. Since FNOs operate in the frequency domain, the gradients for different modes can vary significantly in magnitude. Adaptive optimizers like Adam are particularly effective here because they normalize these gradients, ensuring that high-frequency and low-frequency modes are updated at a compatible scale.</p>
+<ul>
+<li>an <font style="color:blue">optimizer</font> updates the model’s learnable weights using gradients</li>
+<li>a <font style="color:blue">scheduler</font> adjusts the optimizer’s learning rate (lr) over training time</li>
+</ul>
+<p>We’ll use a conservative (allowing much larger datasets to fit in memory) <code>batch_size = 4</code>.</p>
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb19"><pre class="sourceCode py code-with-copy"><code class="sourceCode python"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a>batch_size <span class="op">=</span> <span class="dv">4</span></span>
 <span id="cb19-2"><a href="#cb19-2" aria-hidden="true" tabindex="-1"></a>epochs <span class="op">=</span> <span class="dv">50</span></span>
 <span id="cb19-3"><a href="#cb19-3" aria-hidden="true" tabindex="-1"></a>lr <span class="op">=</span> <span class="fl">1e-3</span></span>
 <span id="cb19-4"><a href="#cb19-4" aria-hidden="true" tabindex="-1"></a>modes <span class="op">=</span> <span class="dv">24</span></span>
 <span id="cb19-5"><a href="#cb19-5" aria-hidden="true" tabindex="-1"></a>width <span class="op">=</span> <span class="dv">32</span></span>
 <span id="cb19-6"><a href="#cb19-6" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb19-7"><a href="#cb19-7" aria-hidden="true" tabindex="-1"></a>dataset <span class="op">=</span> TensorDataset(xdata, ydata)</span>
-<span id="cb19-8"><a href="#cb19-8" aria-hidden="true" tabindex="-1"></a>loader <span class="op">=</span> DataLoader(dataset, batch_size<span class="op">=</span>batch_size, shuffle<span class="op">=</span><span class="va">True</span>)</span>
+<span id="cb19-7"><a href="#cb19-7" aria-hidden="true" tabindex="-1"></a>dataset <span class="op">=</span> TensorDataset(xdata, ydata)   <span class="co"># wrap the two tensors into a dataset of paired examples (xdata[i], ydata[i])</span></span>
+<span id="cb19-8"><a href="#cb19-8" aria-hidden="true" tabindex="-1"></a>loader <span class="op">=</span> DataLoader(dataset, batch_size<span class="op">=</span>batch_size, shuffle<span class="op">=</span><span class="va">True</span>)   <span class="co"># batch and shuffle the inputs and targets together</span></span>
 <span id="cb19-9"><a href="#cb19-9" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb19-10"><a href="#cb19-10" aria-hidden="true" tabindex="-1"></a>model <span class="op">=</span> FNO2d(out_steps<span class="op">=</span>nsteps, modes1<span class="op">=</span>modes, modes2<span class="op">=</span>modes, width<span class="op">=</span>width).to(device)</span>
 <span id="cb19-11"><a href="#cb19-11" aria-hidden="true" tabindex="-1"></a>optimizer <span class="op">=</span> torch.optim.AdamW(model.parameters(), lr<span class="op">=</span>lr, weight_decay<span class="op">=</span><span class="fl">1e-4</span>)</span>
@@ -1027,7 +1108,7 @@ window.Quarto = {
 <span id="cb23-3"><a href="#cb23-3" aria-hidden="true" tabindex="-1"></a><span class="co"># source /project/def-sponsor00/shared/env-simdata/bin/activate</span></span>
 <span id="cb23-4"><a href="#cb23-4" aria-hidden="true" tabindex="-1"></a><span class="ex">srun</span> <span class="at">--unbuffered</span> <span class="at">--time</span><span class="op">=</span>0:15:0 <span class="at">--mem</span><span class="op">=</span>7200 <span class="at">--gpus-per-node</span><span class="op">=</span>1 python train.py <span class="at">-m</span> data/b01.pt <span class="at">-d</span> data/training</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="callout callout-style-default callout-caution callout-titled">
-<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-3-contents" aria-controls="callout-3" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-4-contents" aria-controls="callout-4" aria-expanded="false" aria-label="Toggle callout">
 <div class="callout-icon-container">
 <i class="callout-icon"></i>
 </div>
@@ -1036,58 +1117,12 @@ window.Quarto = {
 </div>
 <div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
 </div>
-<div id="callout-3" class="callout-3-contents callout-collapse collapse">
+<div id="callout-4" class="callout-4-contents callout-collapse collapse">
 <div class="callout-body-container callout-body">
 <p>Modify the script to save a checkpoint after every second epoch in uniquely named files so the checkpoints don’t overwrite one another.</p>
 </div>
 </div>
 </div>
-<!-- ## Convergence -->
-<!-- Although FNOs can perform well, convergence is not guaranteed. In practice, achieving reliable convergence -->
-<!-- feels more like an art than a science. In many of my runs, training plateaus after 10-50 iterations, with the -->
-<!-- loss stabilizing in the range 0.003-0.005. Based on visual assessment, I consider the solution converged only -->
-<!-- when the loss drops below $10^{-3}$. -->
-<!-- There are techniques that can help improve the convergence rate, but there is no clear way to guarantee -->
-<!-- convergence. Here are a few things you could try: -->
-<!-- 1. a smaller learning rate: -->
-<!-- ```sh -->
-<!-- learning_rate = 5e-4 -->
-<!-- gradientTransformation = optax.adam(learning_rate) -->
-<!-- optimizer = nnx.Optimizer(model, gradientTransformation, wrt=nnx.Param) -->
-<!-- ``` -->
-<!-- or even an adaptive learning rate: -->
-<!-- ```py -->
-<!-- learningRateSchedule = optax.cosine_decay_schedule(init_value=1e-3, decay_steps=1000, alpha=0.1) -->
-<!-- gradientTransformation = optax.adam(learning_rate) -->
-<!-- optimizer = nnx.Optimizer(model, gradientTransformation, wrt=nnx.Param) -->
-<!-- ``` -->
-<!-- 2. a different optimizer -->
-<!--     - the default `optax.adam` is already pretty good and is the industry standard -->
-<!--    - `optax.adamw` is the Adam optimizer with weight decay decoupled from the learning rate -->
-<!-- ```py -->
-<!--     optax.adamw(learning_rate=learningRateSchedule, weight_decay=2e-4)   # default decay 1e-4 -->
-<!-- ``` -->
-<!--    - add a loop where you propose a step and only accept it if the new loss is smaller; -->
-<!--       `optax.scale_by_backtracking_linesearch` wraps your chosen optimizer to check if the loss decreases -->
-<!--       sufficiently; if not, it takes the step back and then shrinks the step size until a decrease is found -->
-<!-- 3. clip gradients with `optax.clip_by_global_norm()` to some max global norm -->
-<!-- ```py -->
-<!-- tx = optax.chain(optax.clip_by_global_norm(1.0), optax.adam(1e-3)) -->
-<!-- optimizer = nnx.Optimizer(model, tx, wrt=nnx.Param) -->
-<!-- ``` -->
-<!-- You can combine this with an adaptive learning rate: -->
-<!-- ```py -->
-<!-- learningRateSchedule = optax.cosine_decay_schedule(init_value=1e-3, decay_steps=2000, alpha=0.01) -->
-<!-- tx = optax.chain( -->
-<!--     optax.clip_by_global_norm(1.0), -->
-<!--     optax.adam(learningRateSchedule) -->
-<!-- ) -->
-<!-- optimizer = nnx.Optimizer(model, tx, wrt=nnx.Param) -->
-<!-- ``` -->
-<!-- In JAX, it is absolutely possible to ensure your model only takes steps that lead to a decrease in loss, but -->
-<!-- this requires shifting from "fixed-step" optimizers (like standard Adam) to Line Search or Trust Region -->
-<!-- methods. -->
-<!-- JAXopt library (built on top of JAX) is no longer maintained ... -->
 <!-- In FNO training, your loss is calculated over a batch. A step might decrease the average loss of the batch, -->
 <!-- but increase the loss for specific samples. If you require a decrease on every step, you might "freeze" the -->
 <!-- model early because finding a direction that satisfies all samples in a batch simultaneously becomes harder as -->
@@ -1186,7 +1221,7 @@ window.Quarto = {
 <!-- open {r000?s0250,pred?}.png -->
 <!-- ``` -->
 <div class="callout callout-style-default callout-caution callout-titled">
-<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-4-contents" aria-controls="callout-4" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-5-contents" aria-controls="callout-5" aria-expanded="false" aria-label="Toggle callout">
 <div class="callout-icon-container">
 <i class="callout-icon"></i>
 </div>
@@ -1195,7 +1230,7 @@ window.Quarto = {
 </div>
 <div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
 </div>
-<div id="callout-4" class="callout-4-contents callout-collapse collapse">
+<div id="callout-5" class="callout-5-contents callout-collapse collapse">
 <div class="callout-body-container callout-body">
 <p>Run inference on five randomly generated initial states, each with a single point source.</p>
 </div>
@@ -1300,7 +1335,7 @@ window.Quarto = {
 </div>
 <p>This is not bad for a model that wasn’t trained on line sources! A model trained on both point and line sources would perform even better.</p>
 <div class="callout callout-style-default callout-caution callout-titled">
-<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-5-contents" aria-controls="callout-5" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-6-contents" aria-controls="callout-6" aria-expanded="false" aria-label="Toggle callout">
 <div class="callout-icon-container">
 <i class="callout-icon"></i>
 </div>
@@ -1309,7 +1344,7 @@ window.Quarto = {
 </div>
 <div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
 </div>
-<div id="callout-5" class="callout-5-contents callout-collapse collapse">
+<div id="callout-6" class="callout-6-contents callout-collapse collapse">
 <div class="callout-body-container callout-body">
 <p>Train a model on a combination of point and line sources. You can add line sources to the training dataset with:</p>
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb39"><pre class="sourceCode sh code-with-copy"><code class="sourceCode bash"><span id="cb39-1"><a href="#cb39-1" aria-hidden="true" tabindex="-1"></a><span class="ex">srun</span> <span class="at">--unbuffered</span> <span class="at">--time</span><span class="op">=</span>0:10:0 <span class="at">--mem-per-cpu</span><span class="op">=</span>3600 ./acoustic2D <span class="at">--model</span><span class="op">=</span>9 <span class="at">--nout</span><span class="op">=</span>250 <span class="at">--nt</span><span class="op">=</span>250 <span class="at">--firstrun</span><span class="op">=</span>1001 <span class="at">--nruns</span><span class="op">=</span>1000</span>
@@ -1340,7 +1375,7 @@ window.Quarto = {
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb41"><pre class="sourceCode py code-with-copy"><code class="sourceCode python"><span id="cb41-1"><a href="#cb41-1" aria-hidden="true" tabindex="-1"></a>nsteps <span class="op">=</span> state_dict[<span class="st">"proj2.bias"</span>].shape[<span class="dv">0</span>]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <p>In <code>infer.py</code>, the array <code>predictedSteps</code> has shape (nsteps, 500, 500). The only change needed is to save all <code>nsteps</code> frames instead of just the final frame at <code>idx = nsteps - 1</code>.</p>
 <div class="callout callout-style-default callout-caution callout-titled">
-<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-6-contents" aria-controls="callout-6" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-7-contents" aria-controls="callout-7" aria-expanded="false" aria-label="Toggle callout">
 <div class="callout-icon-container">
 <i class="callout-icon"></i>
 </div>
@@ -1349,7 +1384,7 @@ window.Quarto = {
 </div>
 <div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
 </div>
-<div id="callout-6" class="callout-6-contents callout-collapse collapse">
+<div id="callout-7" class="callout-7-contents callout-collapse collapse">
 <div class="callout-body-container callout-body">
 <p>For simplicity, focus on just line sources (<code>--model=9</code>), run each model to <code>t=250</code>, store every 10th timestep (<code>--nout=10</code>), and start with 100 runs. That should generate (1+25)*100=2600 training files. Train the net and use it to compute time-dependent solutions.</p>
 </div>
@@ -1391,12 +1426,11 @@ Note
 <section id="links" class="level2">
 <h2 class="anchored" data-anchor-id="links">Links</h2>
 <!-- - Welcome to the SDV! | Synthetic Data Vault https://docs.sdv.dev/sdv -->
-<!-- - Train a JAX diffusion model for image generation https://docs.jaxstack.ai/en/latest/digits_diffusion_model.html -->
 <ul>
-<li>Marie’s <a href="https://mint.westdri.ca/ai/pt/pt_nn_content" target="_blank">Introduction to NN</a> notes</li>
+<li>Marie’s <a href="https://mint.westdri.ca/ai/pt/pt_nn_content" target="_blank">Introduction to neural nets</a></li>
 <li><a href="https://codetolight.wordpress.com/2017/11/29/getting-started-with-pytorch-for-deep-learning-part-3-neural-network-basics" target="_blank">Neural Network basics</a> from Programming Journeys by Rensu Theart</li>
 <li>Original <a href="https://arxiv.org/abs/2010.08895" target="_blank">Fourier Neural Operator paper</a> by Li et al.&nbsp;(2020)</li>
-<li>Very good YouTube video intro <a href="https://youtu.be/74uwQsBTIVo" target="_blank">Fourier Neural Operators (FNO) in JAX</a></li>
+<li>Very good <a href="https://youtu.be/74uwQsBTIVo" target="_blank">video introduction</a> to Fourier Neural Operators (but in JAX)</li>
 </ul>
 
 
