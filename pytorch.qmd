@@ -26,18 +26,6 @@ randomly within the domain, multiple randomly placed Gaussian peaks, and 1D line
 <!-- This course builds on our earlier [PyTorch course](https://mint.westdri.ca/ai/top_pt2), but no prior experience is -->
 <!-- required, as we will start from the basics. -->
 
-<!-- ## Disclaimer -->
-
-<!-- I am not an AI/ML specialist, but with a background in numerical methods and fluid dynamics, I am interested -->
-<!-- in building a surrogate model that can generate solutions after being trained on a set of PDE -->
-<!-- simulations. Most ML courses I've come across focus either on theory or on very different applications, such -->
-<!-- as image classification, so I decided to build a workflow around this specific use case. I hope that -->
-<!-- demonstrating how to train a neural network on simulation data will be useful to others. -->
-
-<!-- Since I am relatively new to working directly with ML frameworks, I would really value your feedback. I also -->
-<!-- want the course to be transparent about the process, showing not only what works, but also what doesn't when -->
-<!-- tackling this kind of problem. <\!-- Could CNNs or U-Nets solver this problem efficiently? -\-> -->
-
 <!-- Going forward, we plan to offer a series of hands-on courses covering different types of ML problems, all -->
 <!-- focused on developing models from scratch. -->
 
@@ -69,7 +57,7 @@ deactivate
 Today we'll be using our training cluster where we have already installed everything into a dedicated virtual
 Python environment. To load it:
 
-<!-- git clone git@github.com:razoumov/simdata.git jax -->
+<!-- git clone git@github.com:razoumov/simdata.git -->
 
 ```sh
 source /project/def-sponsor00/shared/env-simdata/bin/activate
@@ -87,18 +75,36 @@ Now, we'll log in to the training cluster with your username and password.
 
 
 
-## Numerical problem
 
-<!-- I am solving numerically a 2D PDE problem. Each solution has two images: an initial condition and an -->
-<!-- associated solution. Give me a JAX code to train a generative AI model to predict solutions based on the -->
-<!-- initial conditions. Use NNX neural network library. In other words, I would like to do GPU-accelerated machine -->
-<!-- learning to train surrogate models from simulation results. Please walk me through the entire process. I am -->
-<!-- reading input data with the following code: -->
+
+## Numerical problem
 
 The goal of this 2-hour ML course is to train a generative AI model on an ensemble of solutions from a 2D
 advection solver, and then use the model to predict solutions based on initial conditions.
 
 <!-- I am using a Chapel code to generate the solutions for model training. -->
+
+
+
+
+::: {.callout-note}
+##### Difference from production models
+
+1. For the toy problem in this course, I'll feed images into the model because they are easy to visualize in a
+   course. I'll also generate images at inference time. In a production model, it would be more practical to
+   work with 2D arrays than PNG files.
+1. Deep learning courses often recommend splitting the dataset into *training* and *validation* sets to
+   monitor performance and decide when to stop training. For this demonstration, I'll assess convergence by
+   visualizing the model's predictions instead. In production, a validation set may be useful to automate
+   tracking performance.
+:::
+
+
+
+
+
+
+
 
 Consider the following acoustic wave equation with $c=1$ (speed of sound), written as a system separately for
 velocity and pressure:
@@ -138,36 +144,6 @@ for run in firstrun..#nruns {
   Vx = 0;
   Vy = 0;
   select model {
-    // solutions 1-7 from https://folio.vastcloud.org/meetup20250910.html
-    when 1 do
-      P = [(i,j) in mesh] exp(coef*(((i-1)*h-0.5)**2+((j-1)*h-0.5)**2));
-    when 2 do
-      P = [(i,j) in mesh] exp(coef*(((i-1)*h-0.25)**2+((j-1)*h-0.5)**2)) +
-      exp(coef*(((i-1)*h-0.75)**2+((j-1)*h-0.5)**2));
-    when 3 {
-      var sources = [(0.25,0.25), (0.25,0.75), (0.75,0.25), (0.75,0.75)];
-      for (i,j) in mesh {
-        P[i,j] = 0;
-        for src in sources do
-          P[i,j] += exp(coef*( ((i-1)*h-src[0])**2 + ((j-1)*h-src[1])**2 ));
-      }
-    }
-    when 4 do
-      P = [(i,j) in mesh] exp(coef*(((j-1)*h-0.5)**2));
-    when 5 do
-      P = [(i,j) in mesh] exp(coef*(((j-1)*h-0.5)**2+0.03*((i-1)*h-0.5)**2));
-    when 6 {
-      const hw = 50, smooth = 15;
-      tmp[n/2-hw..n/2+hw,n/2-hw..n/2+hw] = 1.0;
-      forall (i,j) in mesh[4..n-smooth,4..n-smooth] do
-        P[i,j] = + reduce tmp[i-smooth..i+smooth,j-smooth..j+smooth];
-    }
-    when 7 {
-      const hw = 80, smooth = 15;
-      tmp[n/2-hw..n/2+hw,n/2-10..n/2+10] = 1.0;
-      forall (i,j) in mesh[4..n-smooth,4..n-smooth] do
-        P[i,j] = + reduce tmp[i-smooth..i+smooth,j-smooth..j+smooth];
-    }
     when 8 do {
       // 1-5 randomly placed points
       var rint = new randomStream(int);
@@ -289,7 +265,7 @@ proc readColourmap(filename: string) {
 }
 ```
 
-To compile and run it:
+To compile and run it for 500 timesteps storing every 50<sup>th</sup> step:
 
 <!-- ```sh -->
 <!-- git clone https://github.com/razoumov/simdata -->
@@ -321,20 +297,20 @@ naming scheme `r0001` stands for run 1, `s0000` for time step 0 (initial conditi
 To view these images, download them to your laptop:
 
 ```sh
-laptop
+# laptop
 scp sfucuda:simdata/r0001s{0000,0050,0100,0150,0200,0250,0300,0350,0400,0450,0500}.png .
 ```
 
 For a single point source:
 
 ::: {.video style="text-align: center;"}
-![](files/jax/oneSource.mp4){width=60%}
+![](files/simdata/oneSource.mp4){width=60%}
 :::
 
 For two point sources:
 
 ::: {.video style="text-align: center;"}
-![](files/jax/twoSources.mp4){width=60%}
+![](files/simdata/twoSources.mp4){width=60%}
 :::
 
 ## Some representative solutions
@@ -345,28 +321,28 @@ on the right:
 
 ::: columns
 ::: column
-![](files/jax/001/frame0000.png){width=99%}
+![](files/simdata/001/frame0000.png){width=99%}
 :::
 ::: column
-![](files/jax/001/frame0001.png){width=99%}
+![](files/simdata/001/frame0001.png){width=99%}
 :::
 :::
 
 ::: columns
 ::: column
-![](files/jax/002/frame0000.png){width=99%}
+![](files/simdata/002/frame0000.png){width=99%}
 :::
 ::: column
-![](files/jax/002/frame0001.png){width=99%}
+![](files/simdata/002/frame0001.png){width=99%}
 :::
 :::
 
 ::: columns
 ::: column
-![](files/jax/003/frame0000.png){width=99%}
+![](files/simdata/003/frame0000.png){width=99%}
 :::
 ::: column
-![](files/jax/003/frame0001.png){width=99%}
+![](files/simdata/003/frame0001.png){width=99%}
 :::
 :::
 
@@ -375,10 +351,10 @@ moving horizontally:
 
 ::: columns
 ::: column
-![](files/jax/004/frame0000.png){width=99%}
+![](files/simdata/004/frame0000.png){width=99%}
 :::
 ::: column
-![](files/jax/004/frame0001.png){width=99%}
+![](files/simdata/004/frame0001.png){width=99%}
 :::
 :::
 
@@ -386,28 +362,28 @@ Here we combine 0D (point-source) and 1D (line) features:
 
 ::: columns
 ::: column
-![](files/jax/005/frame0000.png){width=99%}
+![](files/simdata/005/frame0000.png){width=99%}
 :::
 ::: column
-![](files/jax/005/frame0001.png){width=99%}
+![](files/simdata/005/frame0001.png){width=99%}
 :::
 :::
 
 ::: columns
 ::: column
-![](files/jax/006/frame0000.png){width=99%}
+![](files/simdata/006/frame0000.png){width=99%}
 :::
 ::: column
-![](files/jax/006/frame0001.png){width=99%}
+![](files/simdata/006/frame0001.png){width=99%}
 :::
 :::
 
 ::: columns
 ::: column
-![](files/jax/007/frame0000.png){width=99%}
+![](files/simdata/007/frame0000.png){width=99%}
 :::
 ::: column
-![](files/jax/007/frame0001.png){width=99%}
+![](files/simdata/007/frame0001.png){width=99%}
 :::
 :::
 
@@ -421,37 +397,22 @@ On the instructor's laptop, demo a $4001^2$ solution clip with 10_000 time steps
 `open $(fd large.mkv ~/training)`
 :::
 
-## Levels of difficulty
+## Difficulty levels
 
 We will build our neural networks in order of increasing solution complexity:
 
-&ensp;&ensp;&ensp;<span style="color: steelblue;">1$^\text{st}$ level:</span> single point source placed randomly into the 2D domain,  
-&ensp;&ensp;&ensp;<span style="color: steelblue;">2$^\text{nd}$ level:</span> 1-5 randomly placed point sources, and  
-&ensp;&ensp;&ensp;<span style="color: steelblue;">3$^\text{rd}$ level:</span> 1-5 point sources or a single linear source, all randomly placed.
+&ensp;&ensp;&ensp;<span style="color: blue;">**Level 1**:</span> &nbsp; single point source placed randomly into the 2D domain,  
+&ensp;&ensp;&ensp;<span style="color: blue;">**Level 2**:</span> &nbsp; 1-5 randomly placed point sources, and  
+&ensp;&ensp;&ensp;<span style="color: blue;">**Level 3**:</span> &nbsp; 1-5 point sources or a single linear source, all randomly placed.
 
 ## Prepare training and testing data
 
 <!-- synthetic data generator https://github.com/razoumov/simdata -->
 
-<!-- ```sh -->
-<!-- laptop -->
-<!-- cd ~/jax -->
-<!-- chpl --fast acoustic2D.chpl -->
-<!-- ./acoustic2D --model=8 --nruns=1 -->
-<!-- ``` -->
-
-<!-- ```sh -->
-<!-- fir -->
-<!-- cd ~/scratch/jax -->
-<!-- module load chapel-multicore/2.4.0 -->
-<!-- git pull -->
-<!-- chpl --fast acoustic2D.chpl -->
-<!-- salloc --cpus-per-task=8 --mem-per-cpu=7200 --time=1:0:0 --account=def-razoumov-ac --gpus-per-node=h100:1 --reservation=gpu_mig_test -->
-
 Quick reminder to set our environment with:
 
 ```sh
-source /project/def-sponsor00/shared/env-jax/bin/activate
+source /project/def-sponsor00/shared/env-simdata/bin/activate
 module load chapel-multicore
 ```
 
@@ -506,7 +467,9 @@ initial condition (0000) across different runs, you need three pieces:
 3. A training strategy that matches how you plan to infer—either direct multi-step / time-conditioned
    prediction (frame 0000 $\rightarrow$ step k or all 50 steps at once) or autoregressive rollout with teacher
    forcing / scheduled sampling.
-   
+:::
+
+::: {.content-hidden}
 ##### Random notes
 a01.pt was trained on sfucuda with nout=10 on point sources only
 a02.pt was trained on sfucuda with nout=50 on point sources only
@@ -613,38 +576,11 @@ I have not found a good solution for this problem with UNet-type networks.
 
 
 
-<!-- ## PyTorch components -->
-<!-- JAX is a Python package from Google for accelerator-oriented array computation that provides a base for -->
-<!-- various ML libraries. We teach Deep learning with JAX in a [separate -->
-<!-- course](https://mint.westdri.ca/ai/top_fl){target="_blank"}. -->
-<!-- <\!-- - using JAX and the new Flax NNX API -\-> -->
-<!-- In today's workshop we'll be using the new **Flax NNX API** for defining neural networks in JAX: -->
-<!-- - mutable, object-oriented approach that will feel familiar to PyTorch users -->
-<!-- - replaces older Flax Linen API -->
-<!-- - you define a model as a Python class that inherits from `flax.nnx.Module` -->
-<!-- - models are regular Python objects holding their own state -->
-<!-- **Optax** is the de facto gradient processing and optimization library for JAX: -->
-<!-- - `flax.nnx.Optimizer()` lets Flax NNX models to seamlessly use Optax optimizers -->
-<!-- - built around smaller blocks for gradient transformations that you chain together with `optax.chain` to -->
-<!--   create complex gradient processing pipelines -->
-<!-- - the optimizer is separate from the model -->
-<!-- The loss function in JAX workflows is implemented as a Python function that takes the model instance, input -->
-<!-- data, and targets, and returns a scalar loss value. You call this function via -->
-<!-- `nnx.value_and_grad(loss_fn)(model)` that computes both the loss and the new gradients w.r.t. the model -->
-<!-- parameters. -->
-<!-- - JAX documentation <https://jaxstack.ai>{target="_blank"} and <https://jax.dev>{target="_blank"} -->
-<!-- - Flax documentation <https://flax.readthedocs.io>{target="_blank"} -->
-<!-- - High-level videos for learning JAX <https://goo.gle/learn-jax-videos>{target="_blank"} -->
-
-
-
-
-
 
 
 <!-- ## Convolution kernels -->
-<!-- When you apply a convolutional kernel with `nnx.Conv()`, the model doesn't know what it's supposed to "see" -->
-<!-- yet. To start the learning process, JAX/Flax fills the kernel with small random numbers and in such a way that -->
+<!-- When you apply a convolutional kernel, the model doesn't know what it's supposed to "see" -->
+<!-- yet. To start the learning process, PyTorch fills the kernel with small random numbers and in such a way that -->
 <!-- the weights are varied enough that the neurons don't all learn the same thing, and also small enough that the -->
 <!-- math doesn't "explode" during the first pass. -->
 <!-- For a 3x3 convolution, the kernel is a 4D array. If `in_features=1` and `out_features=64`, the kernel shape is -->
@@ -662,12 +598,12 @@ I have not found a good solution for this problem with UNet-type networks.
 
 ## Temporal dimension
 
-From a temporal standpoint, we chose one of the most demanding problems for model convergence:
+<!-- From a temporal standpoint, we chose one of the most demanding problems for model convergence: -->
 
 | This course | Mapping from | Mapping to | Convergence difficulty | Comment |
 |:-:|:-----:|:-----:|:-----------:|:-----------:|
-| ✓ | initial conditions | solution at a later, fixed time | very difficult: large gap between the initial conditions and the solution ||
-| ✓ | initial conditions | solution for all time steps | difficult ||
+| ✓ | initial conditions | solution at a later, fixed time | difficult: large gap between the initial conditions and the solution ||
+| ✓ | initial conditions | solution for all time steps | doable ||
 || solution at one time step | solution at the next time step | easiest: small evolution ||
 || solution at all previous time steps | solution for all remaining time steps | ? | *auto-regressive* neural net: apply an FNO to the output of the previous FNO |
 : A *neural operator* is a mapping between discretized function spaces
@@ -690,14 +626,13 @@ for arbitrary initial conditions (line 2). First, though, we'll train it on a si
 
 ## Fourier Neural Operator (FNO)
 
-<!-- neural operators: FNO, U-NO, DeepONet -->
-
 What we need is a neural operator: a network designed to learn mappings between function spaces across 2D
 grids at different resolutions, while capturing both local and global modes.
 
-Specifically, we'll use a Fourier neural operator (FNO), which represents 2D arrays in Fourier space at each
-layer.  Fourier Neural Operator (FNOs) were pioneered by Li et al. in 2020 -- see the diagram below copied
-from their original paper.
+Of all available neural operators -- Fourier Neural Operators, Graph Neural Operators, Wavelet Neural
+Operators, Convolutional Neural Operators, U-shaped Neural Operators, ... -- we'll use a Fourier Neural
+Operator (FNO), which represents 2D arrays in Fourier space at each layer.  Fourier Neural Operator (FNOs)
+were pioneered by Li et al. in 2020 -- see the diagram below copied from their original paper.
 
 :::{style="text-align: center;"}
 ![From [Zongyi Li et al. 2020](https://arxiv.org/abs/2010.08895){target="_blank"}](/fig/fnoArch.png)
@@ -713,73 +648,163 @@ from their original paper.
 	1. a local linear transform $\cal{W}$ for a local skip connection
 
 In a nutshell, since we apply convolutions in the Fourier (spectral) space, we automatically get multiscale
-properties, i.e. the ability to reconstruct shapes of different sizes from the training set solutions. This is
-ideal for physics-informed ML and for solving PDEs.
+properties, i.e. the ability to reconstruct shapes of different sizes from the training set solutions. This
+works really well for physics-informed ML and for solving PDEs.
 
-Another appealing property of FNOs is their ability to generate solutions at higher spatial resolution than
+Another appealing property of FNOs is their ability to generate solutions at *higher spatial resolution* than
 those used during training, effectively enabling super-resolution of numerical solutions.
 
 <!-- - captures global patterns by filtering Fourier coefficients -->
 
 Now let's take a look at our network architecture in detail.
 
-In the file `fourierModule.py`, we define a class `SpectralConv2d` for our basic spectral convolution layer:
+<!-- This code implements a 2D Fourier Neural Operator (FNO2d) in PyTorch. -->
 
-abc
+In the file `fourierModule.py`, the `FNO2d` class defines the high-level network architecture that combines
+multiple Fourier blocks with lifting and projection layers:
 
+- takes a 2D initial field (B, 1, H, W)
+- predicts all `out_steps` (default 50) future frames
+- the (B, 2, H, W) coordinate grid is generated on the fly inside `FNO2d.get_grid()` and `FNO2d.forward()` for
+  every batch and every input resolution H$\times$W
+- pairs each spectral layer with parallel 1x1 convolution branch (`nn.Conv2d`)
+- there are `num_layers` (default 4) of each layer
 
+```py
+class FNO2d(nn.Module):
+    """
+    Maps initial condition u0 (1 channel + 2 spatial coordinates = 3 input channels)
+    directly to all out_steps future timesteps (out_steps output channels).
+    """
+    def __init__(self, out_steps=50, modes1=24, modes2=24, width=32, num_layers=4):
+        super().__init__()
+        self.out_steps = out_steps
+        self.modes1 = modes1
+        self.modes2 = modes2
+        self.width = width
+        self.lift = nn.Linear(3, self.width)
+        # truncate high Fourier modes (above modes1/modes2) => omit sharp local features and fine gradients
+        self.conv_layers = nn.ModuleList([
+            SpectralConv2d(self.width, self.width, self.modes1, self.modes2)
+            for _ in range(num_layers)
+        ])
+        # num_layers=4 (by default) 1x1 2D convolutions, one per Fourier block
+        # capture local / high-frequency detail
+        # operate directly in physical space at every grid point and preserves local space interactions
+        self.w_layers = nn.ModuleList([
+            nn.Conv2d(self.width, self.width, kernel_size=1)
+            for _ in range(num_layers)
+        ])
+        self.proj1 = nn.Linear(self.width, 128)
+        self.proj2 = nn.Linear(128, self.out_steps)
+    def get_grid(self, shape: tuple[int, int], device: torch.device) -> torch.Tensor:
+        height, width = shape
+        grid_y = torch.linspace(0.0, 1.0, height, device=device).view(1, 1, height, 1).expand(1, 1, height, width)
+        grid_x = torch.linspace(0.0, 1.0, width, device=device).view(1, 1, 1, width).expand(1, 1, height, width)
+        return torch.cat((grid_x, grid_y), dim=1)  # (1, 2, nx, ny)
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
+        # takes initial condition x of shape (B, 1, height, width)
+        # x: (B, 1, nx, ny)
+        batch_size, _, height, width = x.shape
+        grid = self.get_grid((height, width), x.device).expand(batch_size, -1, -1, -1)
+        # Concatenate initial state and spatial coordinates -> (B, nx, ny, 3)
+        h = torch.cat((x, grid), dim=1).permute(0, 2, 3, 1)
+        h = self.lift(h).permute(0, 3, 1, 2)  # (B, width, nx, ny)
+        for idx, (conv, w) in enumerate(zip(self.conv_layers, self.w_layers)):
+            h = conv(h) + w(h)
+            if idx < len(self.conv_layers) - 1:
+                h = F.gelu(h)
+        # project channel dimension to all 50 timesteps -> (B, 50, nx, ny)
+        out = h.permute(0, 2, 3, 1)
+        out = F.gelu(self.proj1(out))
+        out = self.proj2(out).permute(0, 3, 1, 2)
+        return out
+```
 
+We also define our basic spectral convolution layer inside the `SpectralConv2d` class:
 
-
-
-
-- the matrix multiplication `jnp.einsum()` inside `SpectralConv2d` performs a frequency-domain linear
-  transformation, which is the mathematical equivalent of a convolution in the spatial domain
-- we matrix-multiply the input frequencies and the learnable weights across the input (i) and output (o)
-  channels
+- `SpectralConv2d` is the core Fourier layer that multiplies selected frequency modes by learnable complex weights
+- takes the following:
+  - in_channels
+  - out_channels
+  - modes1 = number of low-frequency modes to keep along height
+  - modes2 = number of low-frequency modes to keep along width
+- the matrix multiplication `torch.einsum()` performs a frequency-domain linear transformation, which is the
+  mathematical equivalent of a convolution in the spatial domain
+  - the notation "bixy,ioxy->boxy" describes mapping of input/output dimensions for the complex matrix
+    multiplication at every frequency coordinate: `b` = batch size, `i` = number of input channels, `o` =
+    number of output channels, `x` and `y` = 2D frequency coordinates
 - since we perform a Fourier transform on real-valued data, the output in the frequency domain has some
-  redundancies (symmetries) ⇨ we need to consider only two quadrants in the 2D frequency domain
-- the notation "bixy,ioxy->boxy" describes mapping of input/output dimensions for the complex matrix
-  multiplication at every frequency coordinate: `b` = batch size, `i` = number of input channels, `o` = number
-  of output channels, `x` and `y` = 2D frequency coordinates
+  redundancies (symmetries) &nbsp;$\Rightarrow$&nbsp; we need to consider only two quadrants in the 2D
+  frequency domain
 - `self.weights1` and `self.weights2` are learnable weights for positive and negative frequencies in both
   spatial dimensions
 
-```py
-class SpectralConv2d(nn.Module):   # spectral convolution layer = the FNO core
-    ...
-```
-
-We stack four of these spectral convolution layers in our network, each with a parallel skip connection:
+<!-- - we matrix-multiply the input frequencies and the learnable weights across the input (i) and output (o) -->
+<!--   channels -->
 
 ```py
-class FNO2d(nn.Module):   # high-level network architecture
-    ...
+class SpectralConv2d(nn.Module):
+    def __init__(self, in_channels: int, out_channels: int, modes1: int, modes2: int):
+        super().__init__()
+        self.in_channels = in_channels
+        self.out_channels = out_channels
+        self.modes1 = modes1  # number of Fourier modes along height (y)
+        self.modes2 = modes2  # number of Fourier modes along width (x)
+        scale = 1.0 / (in_channels * out_channels)
+        # learnable weights initialization, both of shape (in_channels, out_channels, modes1, modes2), type torch.complex64
+        self.weights1 = nn.Parameter(scale * torch.randn(in_channels, out_channels, modes1, modes2, dtype=torch.cfloat))
+        self.weights2 = nn.Parameter(scale * torch.randn(in_channels, out_channels, modes1, modes2, dtype=torch.cfloat))
+    def compl_mul2d(self, input_fft: torch.Tensor, weights: torch.Tensor) -> torch.Tensor:
+        # (batch, in_c, m1, m2) x (in_c, out_c, m1, m2) -> (batch, out_c, m1, m2)
+        # complex multiplication and sum over in_channels (i), mixing channels keeping each Fourier mode separate (diagonal in frequency space, which corresponds to a global convolution in physical space)
+        # b = batch index, i = input channel, o = output channel, x/y = retained frequency indices
+        return torch.einsum("bixy,ioxy->boxy", input_fft, weights)
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
+        batch_size, _, height, width = x.shape
+        # compute real 2D FFT: shape (B, C, nx, ny // 2 + 1)   # real-valued input => its Fourier transform has symmetry => ny//2+1
+        x_ft = torch.fft.rfft2(x, norm="ortho")   # transform each 2D slice into frequency space
+        # clamp modes safely in case resolution is smaller than modes
+        m1 = min(self.modes1, height)
+        m2 = min(self.modes2, x_ft.shape[-1])
+        # allocate output spectrum
+        out_ft = torch.zeros(
+            batch_size, self.out_channels, height, x_ft.shape[-1],
+            dtype=torch.cfloat, device=x.device
+        )
+        # apply learned mode weights
+        # positive and negative frequencies along height
+        out_ft[:, :, :m1, :m2] = self.compl_mul2d(x_ft[:, :, :m1, :m2], self.weights1[:, :, :m1, :m2])
+        out_ft[:, :, -m1:, :m2] = self.compl_mul2d(x_ft[:, :, -m1:, :m2], self.weights2[:, :, :m1, :m2])
+        # inverse 2D FFT: convert the filtered spectrum back to a tensor of shape (batch_size, out_channels, height, width)
+        return torch.fft.irfft2(out_ft, s=(height, width), norm="ortho")
 ```
 
+We stack four of these spectral convolution layers in our network.
+
+Here is a high-level view of the input/output of each layer:
+
+| Step | Input shape | What happens | Output shape |
+| :--- | :---: | :---: | :---: |
+| 1. Grid & input preparation `get_grid` + `torch.cat` | `(B, 1, H, W)` | Adds normalized `(x, y)` coordinates to the initial state | `(B, 3, H, W)` |
+| 2. Lifting (`self.lift`) | `(B, H, W, 3)` | Expands 3 channels into a higher-dimensional feature space | `(B, width, H, W)` |
+| 3. Four Fourier blocks | `(B, width, H, W)` | Mixes global frequency patterns + local pointwise patterns + GELU activation function | `(B, width, H, W)` |
+| 4. Projection (`proj1`, `proj2`) | `(B, H, W, width)` | Maps feature channels down to `out_steps` (default `50`) | `(B, 50, H, W)` |
+
+: Data flow and tensor shapes through `FNO2d`. {#tbl-fno2d-flow}
 
 
 
 
 
-We also define the loss function:
-
-```py
-class RelativeL2Loss(nn.Module):
-    def forward(self, pred: torch.Tensor, target: torch.Tensor) -> torch.Tensor:
-        batch_size = pred.shape[0]
-        pred_flat = pred.reshape(batch_size, -1)
-        target_flat = target.reshape(batch_size, -1)
-        diff_norm = torch.norm(pred_flat - target_flat, p=2, dim=1)
-        target_norm = torch.norm(target_flat, p=2, dim=1) + 1e-8
-        return torch.mean(diff_norm / target_norm)
-```
 
 
 
 
 
 ## Training
+
+Let's store our training workflow in a separate file `train.py`:
 
 We start by loading all the necessary libraries:
 
@@ -796,8 +821,22 @@ from tqdm import tqdm
 from fourierModule import FNO2d
 ```
 
+Across each batch, we'll be computing the average relative (dimensionless) error -- define it inside a loss
+function:
+
+```py
+class RelativeL2Loss(nn.Module):
+    def forward(self, pred: torch.Tensor, target: torch.Tensor) -> torch.Tensor:
+        batch_size = pred.shape[0]
+        pred_flat = pred.reshape(batch_size, -1)
+        target_flat = target.reshape(batch_size, -1)
+        diff_norm = torch.norm(pred_flat - target_flat, p=2, dim=1)
+        target_norm = torch.norm(target_flat, p=2, dim=1) + 1e-8 # epsilon to prevent division by zero
+        return torch.mean(diff_norm / target_norm)
+```
+
 Our training script will read two command-line arguments to set the training directory and the output
-checkpoint file (into which we'll be saving our weights from training):
+checkpoint file path (into which we'll be saving our weights from training):
 
 ```py
 parser = argparse.ArgumentParser(description="Process required arguments")
@@ -846,18 +885,16 @@ device = torch.device("cuda" if torch.cuda.is_available()
 print("Using device:", device)
 ```
 
-<!-- <\!-- For a Fourier Neural Operator (FNO), the "best" optimizer is almost universally Adam (or its variant AdamW). -\-> -->
-<!-- As the model is now larger, set `batchSize = 4` in `train.py` to fit it into memory, then run training as -->
-<!-- usual: -->
-<!-- ```sh -->
-<!-- rm weights??? -->
-<!-- srun --time=0:30:0 --mem-per-cpu=3600 --gpus-per-node=2g.10gb:1 python -u train.py -->
-<!-- ``` -->
-<!-- Since FNOs operate in the frequency domain, the gradients for different modes can vary significantly in -->
-<!-- magnitude. Adaptive optimizers like Adam are particularly effective here because they normalize these -->
-<!-- gradients, ensuring that high-frequency and low-frequency modes are updated at a compatible scale. -->
+Next, we set the model parameters and define the model. For an FNO, the "best" optimizer is almost universally
+Adam or its variant AdamW. Since FNOs operate in the frequency domain, the gradients for different modes can
+vary significantly in magnitude. Adaptive optimizers like Adam are particularly effective here because they
+normalize these gradients, ensuring that high-frequency and low-frequency modes are updated at a compatible
+scale.
 
-Next, we set the model parameters and define the model:
+- an <font style="color:blue">optimizer</font> updates the model's learnable weights using gradients
+- a <font style="color:blue">scheduler</font> adjusts the optimizer's learning rate (lr) over training time
+
+We'll use a conservative (allowing much larger datasets to fit in memory) `batch_size = 4`.
 
 ```py
 batch_size = 4
@@ -866,8 +903,8 @@ lr = 1e-3
 modes = 24
 width = 32
 
-dataset = TensorDataset(xdata, ydata)
-loader = DataLoader(dataset, batch_size=batch_size, shuffle=True)
+dataset = TensorDataset(xdata, ydata)   # wrap the two tensors into a dataset of paired examples (xdata[i], ydata[i])
+loader = DataLoader(dataset, batch_size=batch_size, shuffle=True)   # batch and shuffle the inputs and targets together
 
 model = FNO2d(out_steps=nsteps, modes1=modes, modes2=modes, width=width).to(device)
 optimizer = torch.optim.AdamW(model.parameters(), lr=lr, weight_decay=1e-4)
@@ -927,68 +964,14 @@ Modify the script to save a checkpoint after every second epoch in uniquely name
 don't overwrite one another.
 :::
 
-
-
-
-
-
-
-
-
-<!-- ## Convergence -->
-<!-- Although FNOs can perform well, convergence is not guaranteed. In practice, achieving reliable convergence -->
-<!-- feels more like an art than a science. In many of my runs, training plateaus after 10-50 iterations, with the -->
-<!-- loss stabilizing in the range 0.003-0.005. Based on visual assessment, I consider the solution converged only -->
-<!-- when the loss drops below $10^{-3}$. -->
-<!-- There are techniques that can help improve the convergence rate, but there is no clear way to guarantee -->
-<!-- convergence. Here are a few things you could try: -->
-<!-- 1. a smaller learning rate: -->
-<!-- ```sh -->
-<!-- learning_rate = 5e-4 -->
-<!-- gradientTransformation = optax.adam(learning_rate) -->
-<!-- optimizer = nnx.Optimizer(model, gradientTransformation, wrt=nnx.Param) -->
-<!-- ``` -->
-<!-- or even an adaptive learning rate: -->
-<!-- ```py -->
-<!-- learningRateSchedule = optax.cosine_decay_schedule(init_value=1e-3, decay_steps=1000, alpha=0.1) -->
-<!-- gradientTransformation = optax.adam(learning_rate) -->
-<!-- optimizer = nnx.Optimizer(model, gradientTransformation, wrt=nnx.Param) -->
-<!-- ``` -->
-<!-- 2. a different optimizer -->
-<!--     - the default `optax.adam` is already pretty good and is the industry standard -->
-<!-- 	- `optax.adamw` is the Adam optimizer with weight decay decoupled from the learning rate -->
-<!-- ```py -->
-<!--     optax.adamw(learning_rate=learningRateSchedule, weight_decay=2e-4)   # default decay 1e-4 -->
-<!-- ``` -->
-<!-- 	- add a loop where you propose a step and only accept it if the new loss is smaller; -->
-<!--       `optax.scale_by_backtracking_linesearch` wraps your chosen optimizer to check if the loss decreases -->
-<!--       sufficiently; if not, it takes the step back and then shrinks the step size until a decrease is found -->
-<!-- 3. clip gradients with `optax.clip_by_global_norm()` to some max global norm -->
-<!-- ```py -->
-<!-- tx = optax.chain(optax.clip_by_global_norm(1.0), optax.adam(1e-3)) -->
-<!-- optimizer = nnx.Optimizer(model, tx, wrt=nnx.Param) -->
-<!-- ``` -->
-<!-- You can combine this with an adaptive learning rate: -->
-<!-- ```py -->
-<!-- learningRateSchedule = optax.cosine_decay_schedule(init_value=1e-3, decay_steps=2000, alpha=0.01) -->
-<!-- tx = optax.chain( -->
-<!--     optax.clip_by_global_norm(1.0), -->
-<!--     optax.adam(learningRateSchedule) -->
-<!-- ) -->
-<!-- optimizer = nnx.Optimizer(model, tx, wrt=nnx.Param) -->
-<!-- ``` -->
-
-
-
-
-<!-- In JAX, it is absolutely possible to ensure your model only takes steps that lead to a decrease in loss, but -->
-<!-- this requires shifting from "fixed-step" optimizers (like standard Adam) to Line Search or Trust Region -->
-<!-- methods. -->
-<!-- JAXopt library (built on top of JAX) is no longer maintained ... -->
 <!-- In FNO training, your loss is calculated over a batch. A step might decrease the average loss of the batch, -->
 <!-- but increase the loss for specific samples. If you require a decrease on every step, you might "freeze" the -->
 <!-- model early because finding a direction that satisfies all samples in a batch simultaneously becomes harder as -->
 <!-- training progresses. -->
+
+
+
+
 
 
 
@@ -1405,281 +1388,9 @@ memory usage per slice. They show GPU utilization only if you schedule a full GP
 ## Links
 
 <!-- - Welcome to the SDV! | Synthetic Data Vault https://docs.sdv.dev/sdv -->
-<!-- - Train a JAX diffusion model for image generation https://docs.jaxstack.ai/en/latest/digits_diffusion_model.html -->
 
-- Marie's [Introduction to NN](https://mint.westdri.ca/ai/pt/pt_nn_content){target="_blank"} notes
+- Marie's [Introduction to neural nets](https://mint.westdri.ca/ai/pt/pt_nn_content){target="_blank"}
 - [Neural Network basics](https://codetolight.wordpress.com/2017/11/29/getting-started-with-pytorch-for-deep-learning-part-3-neural-network-basics){target="_blank"} from Programming Journeys by Rensu Theart
 - Original [Fourier Neural Operator paper](https://arxiv.org/abs/2010.08895){target="_blank"} by Li et al. (2020)
-- Very good YouTube video intro [Fourier Neural Operators (FNO) in JAX](https://youtu.be/74uwQsBTIVo){target="_blank"}
-
-
-
-
-
-
-
-
-
-
-::: {.content-hidden}
-## Working notes
-
-XLA (Accelerated Linear Algebra) is an open-source ML compiler for GPUs, CPUs, and ML accelerators
-
-```sh
-laptop
-cd ~/training/jax
-source ~/env-jax/bin/activate
-python train.py
-```
-```sh
-fir
-cd ~/scratch/jax
-source ~/env-jax/bin/activate
-sbatch submit.sh
-```
-
-This runs on all 8 CPU cores on my laptop; no GPU usage, takes ~20m per 5 steps, i.e. ~2h per epoch.
-
-```output
-  Step 5/31 | Running Loss: 0.274788
-  Step 10/31 | Running Loss: 0.196666
-  Step 15/31 | Running Loss: 0.154874
-  Step 20/31 | Running Loss: 0.130156
-  Step 25/31 | Running Loss: 0.112169
-  Step 30/31 | Running Loss: 0.098567
-  ...
-Epoch 9/10 Complete | Average Loss: 0.006047
-  Step 5/31 | Running Loss: 0.005831
-  Step 10/31 | Running Loss: 0.005879
-  Step 15/31 | Running Loss: 0.005905
-  Step 20/31 | Running Loss: 0.005921
-  Step 25/31 | Running Loss: 0.005915
-  Step 30/31 | Running Loss: 0.005939
-```
-
-- job 36683378: Fourier model, 500 epochs, trained on single sources, converged, wallclock time 00:27:06,
-  works well predicting solutions for a single source `b???.png`, completely fails trying to predict a
-  solution for two sources `z001.png`
-	  36289089: batchSize = 32 -> 8, `e???.png`, not real convergence
-- job 35891875: 500 epochs, training for max 5 sources, `c???.png`
-- job 35916889: trying 5000 epochs, wallclock time 08:53:25, starting from epoch ~370 something strange
-  happened, the loss suddenly went up, and all solutions became close to zero
-- interactive job 36008366: train on 8000 pairs, 500 epochs, the loss goes suddenly up between epochs 212 and
-  215 and then stays constant, and the solution becoming constant across the domain ("gradient instability
-  leading to a collapsed state")
-- job 36185114: trying a gradient limiter, 2000 training pairs, 500 epochs, ~55m wallclock time, dances around
-  convergence, without really converging `d???.png`
-- job 36400432: trying to converge with 1-5 sources `f???.png`
-
-
-Epoch 65, loss: 0.003293
-Epoch 70, loss: 0.002977
-Epoch 214, loss: 0.002680
-
-Epoch 99, loss: 0.007038
-
-Epoch 99, loss: 0.003063
-
-
-
-Seeds: setting the seed removes randomness (not really) when running on the same GPU, but not across different GPUs.
-
-
-
-
-```sh
-file=weights059 && scp -r fir:/scratch/razoumov/jax/${file} . && python infer.py ${file} data/testing/frame800030000.png
-```
-```sh
-fir
-cd ~/scratch/jax
-source ~/env-jax/bin/activate
-salloc --cpus-per-task=8 --mem-per-cpu=7200 --time=1:0:0 --account=def-razoumov-ac --gpus-per-node=h100:1 --reservation=gpu_mig_test
-python train.py
-
-laptop
-source ~/env-jax/bin/activate
-for i in $(seq -f "%03g" 9 10 279); do
-	python infer.py weights${i} data/testing/frame800030000.png && mv prediction.png f${i}.png
-done
-
-# sbatch submit.sh
-```
-```sh
-cd ~/jax
-scp fir:scratch/jax/e009.png .
-open data/testing/frame80003000?.png b???.png
-```
-
-### Local inference from saved weights
-
-```sh
-laptop
-cd ~/training/jax
-source ~/env-jax/bin/activate
-python infer.py weights499 data/testing/frame800010000.png
-open data/testing/frame800010000.png prediction.png
-```
-
-### Marie's feedback 2025-Jul-16
-
-- this is just a pair of labelled data (input + output) => JAX should be able to handle it
-- based on classic supervised learning
-- not classification, but generative exercise (very simple generative AI)
-- net architecture: no idea at this point
-  - usually generative AI uses transformers (might or might not work in this case)
-  - maybe can get by with CNNs (convolution neural networks), e.g. for a similar problem
-    https://www.nature.com/articles/s41598-024-73529-y they used a U-Net CNN
-  - JAX tutorial on using U-Net https://docs.jaxstack.ai/en/latest/digits_diffusion_model.html
-  - older tutorial on using a diffusion model with JAX
-    https://www.kaggle.com/code/darshan1504/exploring-diffusion-models-with-jax
-  - Flax changed their API recently!
-  - don't need to understand the network architecture, just use whatever works
-- starting point: maybe find a similar problem on https://arxiv.org; maybe upscaling
-- probably easier to feed in 2D arrays (initial+solution) than PNG images
-
-### Improving on the model
-
-I am training a generative AI model on labelled data pairs. Each pair has an input and output images. My model
-stops improving after ~10 epochs. Running 100 epochs produces the same, pretty bad results. How can I improve
-my model? How many pair do I need to train the model?
-
-- looks like under-fitting (most common in simulation data)
-  - training loss plateaus early, still high, outputs look blurry
-  - model too small? the model capacity + receptive field are insufficient to represent the mapping
-  - loss function not appropriate?
-  - learning rate too low?
-- for image-to-image mapping, architecture choice is critical
-- started with 1000 pairs
-- for 500^2 regression: 2000-5000 pairs → workable, 10k+ → stable
-- Marie: you are not using the new Flax API (NNX) but the old one (Linen); Linen is still valid of course and
-  that's what the LLM you used picked
-
-next things to try:
-
-1. look into modifying the architecture: more levels?
-
-### Branches
-
-```sh
-laptop
-cd ~/jax
-git branch multi-level-UNet
-git switch multi-level-UNet
->>> edit the code
-git add train.py
-git commit -m "trying a multi-level U-Net"
-git push -u origin multi-level-UNet
->>> do not create a pull request
-
-
-```
-```sh
-fir
-cd ~/scratch/jax
-git pull
-git checkout multi-level-UNet
-sbatch submit.sh
-```
-
-### Checkpoints
-
-If you plan to resume training later:
-
-```py
-from flax.training import checkpoints
-
-current_epoch = 1   # adjust accordingly
-target_to_save = {'state': state, 'epoch': current_epoch}
-checkpoints.save_checkpoint(ckpt_dir=dir+"../", target=target_to_save, step=current_epoch, overwrite=True, keep=3)
-```
-
-### Other
-
-"simulation-conditioned generative modelling"
-- suggested model: U-Net / ResNet
-- JAX + Equinox or Flax for model building
-- maybe use Fourier loss for frequency alignment (good for wave-like fields)
-
-In the tutorial https://docs.jaxstack.ai/en/latest/digits_diffusion_model.html -- ather than looking at a
-picture and saying "this is a 1 -- the model is trained to look at a version of the digit '1' that has been
-corrupted by random noise and predict exactly what noise was added.
-
-### Using JAX on simulation data
-
-synthetic data generator for Marie https://github.com/razoumov/simdata
-
-Speaking of ML, I do indeed want to dive into JAX this summer, starting from your course materials, but doing
-something a little bit more difficult. Here are some initial ideas:
-
-- use JAX to train a neural network that approximates the output of a computationally expensive CFD
-  simulation, e.g. train a model to emulate pressure or velocity fields from a fluid dynamics simulation,
-  i.e. recreate a missing variable from other variables
-- physics-informed neural networks (PINNs): solve PDEs using neural networks trained to satisfy both
-  simulation data and physical laws, e.g. a 2D wave equation with boundary conditions
-- train a model to predict outputs from a weather simulation given initial conditions and quantify uncertainty
-  via dropout or ensembles
-- use a physics simulator as the environment and build a reinforcement learning agent (e.g. JAX + brax) that
-  learns to control / navigate it efficiently
-- super-resolution in galaxy formation (this one is from me)
-
-More specific: run a 2D acoustic wave solver similar to this one
-https://wgpages.netlify.app/stencil/#3d-acoustic-wave-solver for a bunch of initial conditions, and feed all
-solutions into JAX. Then use the network to build a solution for arbitrary initial conditions. Here is what a
-solution might look like http://temp.sh/WqIpX/advection.mp4. Do you think JAX can do this?
-
-### Input for ML
-
-solutions https://folio.vastcloud.org/meetup20250910.html
-repo for Marie https://github.com/razoumov/simdata
-
-```sh
-cd ~/training/jax
-chpl --fast acoustic2D.chpl
-
-# production
-./acoustic2D --model=8 --nruns=100
-./acoustic2D --model=9 --nruns=100
-
-# animation
-./acoustic2D --model=9 --nout=1
-/bin/rm -f 111.mkv && mergeClip frame90001 30 111.mkv && /bin/rm frame*.png
-```
-
-### Benchmarking
-
-acoustic3D.jl
-n, nt = 512, 9000
-USE_GPU = true, running on Metal, ~11m40s
-USE_GPU = false, running on 8 CPU threads, ~39m
-
-acoustic3D.jl
-n, nt = 512, 9000
-
-acoustic2D.jl
-n, nt = 500, 350
-USE_GPU = true, ANIMATION = false, running on Metal, 2.123s
-USE_GPU = false, ANIMATION = false, running on 8 CPU threads, 0.356s
-n, nt = 500, 5000
-USE_GPU = true, ANIMATION = false, running on Metal, 23.59s
-USE_GPU = false, ANIMATION = false, running on 1 CPU thread, 7.29s
-USE_GPU = false, ANIMATION = false, running on 8 CPU threads, 2.60s
-
-acoustic2D.chpl
-config const n = 500, nt = 5000;
-no GPU code, ANIMATION = false, running on 1 CPU thread, 1.716s
-no GPU code, ANIMATION = false, running on 8 CPU threads, 0.471s
-
-### Long animations
-
-```sh
-/bin/rm -f frame*
-two sources
-chpl --fast acoustic2D.chpl
-./acoustic2D --nt=5000
-mergeClip frame 30 twoSources.mp4
-./acoustic2D --n=4_001 --nt=10_000
-mergeClip frame 30 large.mkv
-```
-:::
+- Very good [video introduction](https://youtu.be/74uwQsBTIVo){target="_blank"} to Fourier Neural Operators
+  (but in JAX)
