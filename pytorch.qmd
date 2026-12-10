@@ -216,15 +216,12 @@ proc fourDigits(n: int) {
 }
 
 proc plotPressure(step,run) {
-  // var output: [largerMesh] real;
   var output = P;
   for (i,j) in output.domain {
     if output[i,j] < 0.0 then output[i,j] = 0.0;
-    //if output[i,j] > 0.10 then output[i,j] = 1.0;
   }
   var smin = min reduce(output);
   var smax = max reduce(output);
-  // writeln(smin, "  ", smax);
   for i in 1..n {
     for j in 1..n {
       var idx = ((output[j,n-i+1]-smin)/(smax-smin)*255):int + 1; //scale to 1..256
@@ -233,7 +230,6 @@ proc plotPressure(step,run) {
   }
   var pixels = colorToPixel(colour);   // array of pixels
   var filename = "r" + fourDigits(run) + "s" + fourDigits(step)+".png";
-  // writeln("writing ", filename);
   writeImage(filename, imageType.png, pixels);
 }
 ```
@@ -279,7 +275,8 @@ To compile and run it for 500 timesteps storing every 50<sup>th</sup> step:
 module load chapel-multicore
 chpl --fast acoustic2D.chpl
 wget https://raw.githubusercontent.com/razoumov/simdata/refs/heads/main/viridis.csv
-srun --time=0:10:0 --mem-per-cpu=3600 ./acoustic2D --nt=500 --nout=50
+srun --unbuffered --time=0:10:0 --mem-per-cpu=3600 \
+     ./acoustic2D --nt=500 --nout=50
 ```
 
 <!-- For all the images, our naming scheme is: -->
@@ -401,9 +398,9 @@ On the instructor's laptop, demo a $4001^2$ solution clip with 10_000 time steps
 
 We will build our neural networks in order of increasing solution complexity:
 
-&ensp;&ensp;&ensp;<span style="color: blue;">**Level 1**:</span> &nbsp; single point source placed randomly into the 2D domain,  
-&ensp;&ensp;&ensp;<span style="color: blue;">**Level 2**:</span> &nbsp; 1-5 randomly placed point sources, and  
-&ensp;&ensp;&ensp;<span style="color: blue;">**Level 3**:</span> &nbsp; 1-5 point sources or a single linear source, all randomly placed.
+&ensp;&ensp;&ensp;<span style="color: blue;">**Level 1:**</span> &nbsp; single point source placed randomly into the 2D domain,  
+&ensp;&ensp;&ensp;<span style="color: blue;">**Level 2:**</span> &nbsp; 1-5 randomly placed point sources, and  
+&ensp;&ensp;&ensp;<span style="color: blue;">**Level 3:**</span> &nbsp; 1-5 point sources or a single linear source, all randomly placed.
 
 ## Prepare training and testing data
 
@@ -422,7 +419,8 @@ following commands:
 
 ```sh
 chpl --fast acoustic2D.chpl
-srun --time=0:10:0 --mem-per-cpu=3600 ./acoustic2D --model=8 --nout=1
+srun --unbuffered --time=0:10:0 --mem-per-cpu=3600 \
+     ./acoustic2D --model=8 --nout=1
 ```
 
 to produce 251 frames that can be merged into a movie.
@@ -491,7 +489,8 @@ module load chapel-multicore
 chpl --fast acoustic2D.chpl
 mkdir -p data/{training,single,multi,line}
 /bin/rm data/training/*
-srun --unbuffered --time=0:10:0 --mem-per-cpu=3600 ./acoustic2D --model=8 --nout=250 --nt=250 --nruns=100
+srun --unbuffered --time=0:10:0 --mem-per-cpu=3600 \
+     ./acoustic2D --model=8 --nout=250 --nt=250 --nruns=100
 mv r????s????.png data/training
 ```
 
@@ -500,10 +499,33 @@ This will give us 100 pairs of files to train the model.
 We also need test images:
 
 ```sh
-# srun --unbuffered --time=0:10:0 --mem-per-cpu=3600 ./acoustic2D --model=8 --nt=0 --nruns=5   # just the initial conditions
-srun --unbuffered --time=0:10:0 --mem-per-cpu=3600 ./acoustic2D --model=8 --nout=250 --nt=250 --nruns=5   # 2 files per run
+# srun --unbuffered --time=0:10:0 --mem-per-cpu=3600 \
+#      ./acoustic2D --model=8 --nt=0 --nruns=5   # just the initial conditions
+srun --unbuffered --time=0:10:0 --mem-per-cpu=3600 \
+     ./acoustic2D --model=8 --nout=250 --nt=250 --nruns=5   # 2 files per run
 mv r????s????.png data/single
 ```
+
+
+
+
+
+
+## Temporal dimension
+
+<!-- From a temporal standpoint, we chose one of the most demanding problems for model convergence: -->
+
+| This course | Mapping from | Mapping to | Convergence difficulty | Comment |
+|:-:|:-----:|:-----:|:-----------:|:-----------:|
+| ✓ | initial conditions | solution at a later, fixed time | difficult: large gap between the initial conditions and the solution ||
+| ✓ | initial conditions | solution for all time steps | doable ||
+|| solution at one time step | solution at the next time step | easy: small evolution ||
+|| solution at all previous time steps | solution for all remaining time steps | ? | *auto-regressive* neural net: apply an FNO to the output of the previous FNO |
+: A *neural operator* is a mapping between discretized function spaces
+
+We will design the neural network to train on multiple time steps and return solutions at multiple time steps
+for arbitrary initial conditions (line 2). First, though, we'll train it on a single time step `t=250` (line
+1), then extend it to produce time-dependent solutions across many time steps.
 
 
 
@@ -596,27 +618,6 @@ I have not found a good solution for this problem with UNet-type networks.
 
 
 
-## Temporal dimension
-
-<!-- From a temporal standpoint, we chose one of the most demanding problems for model convergence: -->
-
-| This course | Mapping from | Mapping to | Convergence difficulty | Comment |
-|:-:|:-----:|:-----:|:-----------:|:-----------:|
-| ✓ | initial conditions | solution at a later, fixed time | difficult: large gap between the initial conditions and the solution ||
-| ✓ | initial conditions | solution for all time steps | doable ||
-|| solution at one time step | solution at the next time step | easiest: small evolution ||
-|| solution at all previous time steps | solution for all remaining time steps | ? | *auto-regressive* neural net: apply an FNO to the output of the previous FNO |
-: A *neural operator* is a mapping between discretized function spaces
-
-We will design the neural network to train on multiple time steps and return solutions at multiple time steps
-for arbitrary initial conditions (line 2). First, though, we'll train it on a single time step `t=250` (line
-1), then extend it to produce time-dependent solutions across many time steps.
-
-
-
-
-
-
 
 
 
@@ -658,6 +659,20 @@ those used during training, effectively enabling super-resolution of numerical s
 
 Now let's take a look at our network architecture in detail.
 
+
+
+
+<!-- ::: {.callout-caution} -->
+<!-- ##### Disclaimer -->
+<!-- Significant portions of the following code were generated with AI. I guided the implementation toward the -->
+<!-- target FNO architecture, iterated until the model converged, and validated its behaviour for test cases. -->
+<!-- ::: -->
+
+
+
+
+
+
 <!-- This code implements a 2D Fourier Neural Operator (FNO2d) in PyTorch. -->
 
 In the file `fourierModule.py`, the `FNO2d` class defines the high-level network architecture that combines
@@ -667,10 +682,17 @@ multiple Fourier blocks with lifting and projection layers:
 - predicts all `out_steps` (default 50) future frames
 - the (B, 2, H, W) coordinate grid is generated on the fly inside `FNO2d.get_grid()` and `FNO2d.forward()` for
   every batch and every input resolution H$\times$W
-- pairs each spectral layer with parallel 1x1 convolution branch (`nn.Conv2d`)
+- pairs each spectral layer with parallel 1x1 convolution (`nn.Conv2d`) that operates directly in physical
+  space at every grid point; preserves local space interactions and high-frequency details
 - there are `num_layers` (default 4) of each layer
 
+<!-- num_layers=4 (by default) 1x1 2D convolutions, one per Fourier block -->
+
 ```py
+import torch
+import torch.nn as nn
+import torch.nn.functional as F
+
 class FNO2d(nn.Module):
     """
     Maps initial condition u0 (1 channel + 2 spatial coordinates = 3 input channels)
@@ -688,9 +710,6 @@ class FNO2d(nn.Module):
             SpectralConv2d(self.width, self.width, self.modes1, self.modes2)
             for _ in range(num_layers)
         ])
-        # num_layers=4 (by default) 1x1 2D convolutions, one per Fourier block
-        # capture local / high-frequency detail
-        # operate directly in physical space at every grid point and preserves local space interactions
         self.w_layers = nn.ModuleList([
             nn.Conv2d(self.width, self.width, kernel_size=1)
             for _ in range(num_layers)
@@ -714,7 +733,7 @@ class FNO2d(nn.Module):
             h = conv(h) + w(h)
             if idx < len(self.conv_layers) - 1:
                 h = F.gelu(h)
-        # project channel dimension to all 50 timesteps -> (B, 50, nx, ny)
+        # project channel dimension to all 50 timesteps -> (B, out_steps, nx, ny)
         out = h.permute(0, 2, 3, 1)
         out = F.gelu(self.proj1(out))
         out = self.proj2(out).permute(0, 3, 1, 2)
@@ -724,11 +743,8 @@ class FNO2d(nn.Module):
 We also define our basic spectral convolution layer inside the `SpectralConv2d` class:
 
 - `SpectralConv2d` is the core Fourier layer that multiplies selected frequency modes by learnable complex weights
-- takes the following:
-  - in_channels
-  - out_channels
-  - modes1 = number of low-frequency modes to keep along height
-  - modes2 = number of low-frequency modes to keep along width
+- takes the following: `in_channels`, `out_channels`, `modes1` (number of low-frequency modes to keep along
+  height), `modes2` (number of low-frequency modes to keep along width)
 - the matrix multiplication `torch.einsum()` performs a frequency-domain linear transformation, which is the
   mathematical equivalent of a convolution in the spatial domain
   - the notation "bixy,ioxy->boxy" describes mapping of input/output dimensions for the complex matrix
@@ -955,7 +971,8 @@ python train.py -m data/b01.pt -d data/training
 # sfucuda
 # module load python/3.12.4 scipy-stack/2025a
 # source /project/def-sponsor00/shared/env-simdata/bin/activate
-srun --unbuffered --time=0:15:0 --mem=7200 --gpus-per-node=1 python train.py -m data/b01.pt -d data/training
+srun --unbuffered --time=0:15:0 --mem=7200 --gpus-per-node=1 \
+     python train.py -m data/b01.pt -d data/training
 ```
 
 ::: {.callout-caution collapse="true"}
@@ -1069,7 +1086,12 @@ python infer.py -m data/b01.pt -d data/single
 # sfucuda
 # module load python/3.12.4 scipy-stack/2025a
 # source /project/def-sponsor00/shared/env-simdata/bin/activate
-srun --time=0:5:0 --mem=7200 --gpus-per-node=1 python infer.py -m data/b01.pt -d data/single
+srun --time=0:5:0 --mem=7200 --gpus-per-node=1 \
+     python infer.py -m data/b01.pt -d data/single
+
+# laptop
+scp sfucuda:simdata/data/single/{r????s0250,pred????}.png .
+open {r????s0250,pred????}.png
 ```
 
 Here is an example of a converging solution for a single source:
@@ -1105,7 +1127,7 @@ Here is an example of a converging solution for a single source:
 <!-- ``` -->
 
 ::: {.callout-caution collapse="true"}
-##### Exercise: inference
+##### Exercise: inference on five initial states
 Run inference on five randomly generated initial states, each with a single point source.
 :::
 
@@ -1121,19 +1143,21 @@ What happens if we try to run inference on an initial state with multiple source
 try it!
 
 ```sh
-srun --unbuffered --time=0:10:0 --mem-per-cpu=3600 ./acoustic2D --model=8 --npmax=5 --nout=250 --nt=250 --nruns=5
+srun --unbuffered --time=0:10:0 --mem-per-cpu=3600 \
+     ./acoustic2D --model=8 --npmax=5 --nout=250 --nt=250 --nruns=5
 mv r????s????.png data/multi
 
-srun --unbuffered --time=0:5:0 --mem=3600 --gpus-per-node=1 python infer.py -m data/b01.pt -d data/multi
+srun --unbuffered --time=0:5:0 --mem=3600 --gpus-per-node=1 \
+     python infer.py -m data/b01.pt -d data/multi
 ```
 
 Download these images to your laptop and open them (the exact commands will likely be different for you,
-depending on your setup and OS):
+depending on your setup and your OS):
 
 ```sh
 # laptop
-scp sfucuda:simdata/data/multi/pred????.png .
-open pred????.png
+scp sfucuda:simdata/data/multi/{r????s0250,pred????}.png .
+open {r????s0250,pred????}.png
 ```
 
 <!-- ```sh -->
@@ -1154,31 +1178,34 @@ open pred????.png
 The solution get progressively worse for more sources. For multiple point sources, we actually need to train a
 new model that can adapt to a variable number of sources.
 
+#### Add multiple sources to the training dataset
+
 Let's add 100 new runs with a a random number (1..5) of sources to our previous training dataset, labelling
 them runs `0101..0200`, and then train the new model:
 
 ```sh
-srun --unbuffered --time=0:10:0 --mem-per-cpu=3600 ./acoustic2D --model=8 --npmax=5 --nout=250 --nt=250 --firstrun=101 --nruns=100
+srun --unbuffered --time=0:10:0 --mem-per-cpu=3600 \
+     ./acoustic2D --model=8 --npmax=5 --nout=250 --nt=250 --firstrun=101 --nruns=100
 mv r????s????.png data/training
 
 >>> set epochs = 300
-srun --unbuffered --time=0:30:0 --mem=7200 --gpus-per-node=1 python train.py -m data/b03.pt -d data/training
+srun --unbuffered --time=0:30:0 --mem=7200 --gpus-per-node=1 \
+     python train.py -m data/b02.pt -d data/training
 ```
 
 Compared with the previous single-source model, convergence is slower. After 50 epochs, the loss drops to
 0.037365, which is reasonable given the more complex initial states and solutions. After 100 epochs the loss
-is down to 0.012957 (saved as `data/b02.pt`), and to 0.006608 after 300 epochs (saved as `data/b03.pt`).
+is down to 0.012957, and after 300 epochs down to 0.006608. Saved the weights in `data/b02.pt`.
 
 We now run inference on the new model:
 
 ```sh
-srun --unbuffered --time=0:5:0 --mem=3600 --gpus-per-node=1 python infer.py -m data/b03.pt -d data/multi
-```
+srun --unbuffered --time=0:5:0 --mem=3600 --gpus-per-node=1 \
+     python infer.py -m data/b02.pt -d data/multi
 
-```sh
 # laptop
 scp sfucuda:simdata/data/multi/pred????.png .
-open pred????.png
+open {r????s0250,pred????}.png
 ```
 
 <!-- ```sh -->
@@ -1193,18 +1220,23 @@ open pred????.png
 The solution is now more consistent regardless of the number of sources, but there is still a little bit of
 degradation when going to multiple sources even after 300 epochs.
 
+#### Larger training dataset
+
 Let's train on a larger dataset with 1000 runs and a maximum of five point sources:
 
 ```sh
 mkdir -p data/large
-srun --unbuffered --time=0:10:0 --mem-per-cpu=3600 ./acoustic2D --model=8 --npmax=5 --nout=250 --nt=250 --nruns=1000
+srun --unbuffered --time=0:10:0 --mem-per-cpu=3600 \
+     ./acoustic2D --model=8 --npmax=5 --nout=250 --nt=250 --nruns=1000   # takes ~6m
 mv r????s????.png data/large
 
 >>> set epochs = 50
-srun --unbuffered --time=1:0:0 --mem=7200 --gpus-per-node=1 python train.py -m data/b04.pt -d data/large
+srun --unbuffered --time=1:0:0 --mem=7200 --gpus-per-node=1 \
+     python train.py -m data/b03.pt -d data/large
 # Epoch [050/050] - Rel L2 Loss: 0.021039, 34m
 
-srun --unbuffered --time=0:5:0 --mem=3600 --gpus-per-node=1 python infer.py -m data/b04.pt -d data/multi
+srun --unbuffered --time=0:5:0 --mem=3600 --gpus-per-node=1 \
+     python infer.py -m data/b03.pt -d data/multi
 ```
 
 :::{style="text-align: center;"}
@@ -1236,14 +1268,16 @@ level 3)? Let's check!
 
 ```sh
 # generate test solutions
-srun --unbuffered --time=0:5:0 --mem-per-cpu=3600 ./acoustic2D --model=9 --nout=250 --nt=250 --nruns=5
+srun --unbuffered --time=0:5:0 --mem-per-cpu=3600 \
+     ./acoustic2D --model=9 --nout=250 --nt=250 --nruns=5
 mv r????s????.png data/line
 
-srun --unbuffered --time=0:5:0 --mem=3600 --gpus-per-node=1 python infer.py -m data/b04.pt -d data/line
+srun --unbuffered --time=0:5:0 --mem=3600 --gpus-per-node=1 \
+     python infer.py -m data/b03.pt -d data/line
 ```
 
 :::{style="text-align: center;"}
-![The exact solution (top) and the solution inferred by the point-source model `b04.pt` (bottom).](/fig/dec5.png)
+![The exact solution (top) and the solution inferred by the point-source model `b03.pt` (bottom).](/fig/dec5.png)
 :::
 
 This is not bad for a model that wasn't trained on line sources! A model trained on both point and line
@@ -1254,7 +1288,8 @@ sources would perform even better.
 Train a model on a combination of point and line sources. You can add line sources to the training dataset
 with:
 ```sh
-srun --unbuffered --time=0:10:0 --mem-per-cpu=3600 ./acoustic2D --model=9 --nout=250 --nt=250 --firstrun=1001 --nruns=1000
+srun --unbuffered --time=0:10:0 --mem-per-cpu=3600 \
+     ./acoustic2D --model=9 --nout=250 --nt=250 --firstrun=1001 --nruns=1000
 mv r????s????.png data/large
 ```
 :::
@@ -1269,7 +1304,7 @@ mv r????s????.png data/large
 ## Time-dependent model
 
 Now that we have trained a neural network to infer the solution at a fixed later timestep `t=250`, can we use
-our existing model `b04.pt` to predict the solutions for all earlier timesteps `t=1..249`? After all, doesn't
+our existing model `b03.pt` to predict the solutions for all earlier timesteps `t=1..249`? After all, doesn't
 the model already compute those steps on its way to `t=250`?
 
 The answer to both questions is *no*. The model doesn't know how the travelling wave evolves over time, and it
@@ -1317,21 +1352,25 @@ use it to compute time-dependent solutions.
 ```sh
 # create training set
 mkdir -p data/temporal
-srun --unbuffered --time=0:5:0 --mem-per-cpu=3600 ./acoustic2D --model=9 --nt=250 --nout=10 --nruns=100
+srun --unbuffered --time=0:5:0 --mem-per-cpu=3600 \
+     ./acoustic2D --model=9 --nt=250 --nout=10 --nruns=100
 mv r????s????.png data/temporal
 
 # train
 >>> set epochs = 50
-srun --unbuffered --time=0:30:0 --mem=7200 --gpus-per-node=1 python train.py -m data/t01.pt -d data/temporal
+srun --unbuffered --time=0:30:0 --mem=7200 --gpus-per-node=1 \
+     python train.py -m data/t01.pt -d data/temporal
 # Epoch [050/050] - Rel L2 Loss: 0.040578
 
 # create testign set
 mkdir -p data/evolve
-srun --unbuffered --time=0:5:0 --mem-per-cpu=3600 ./acoustic2D --model=9 --nt=0 --nruns=5   # just the initial conditions
+srun --unbuffered --time=0:5:0 --mem-per-cpu=3600 \
+     ./acoustic2D --model=9 --nt=0 --nruns=5   # just the initial conditions
 mv r000{1..5}s0000.png data/evolve
 
 # infer
-srun --unbuffered --time=0:5:0 --mem=3600 --gpus-per-node=1 python infer.py -m data/t01.pt -d data/evolve
+srun --unbuffered --time=0:5:0 --mem=3600 --gpus-per-node=1 \
+     python infer.py -m data/t01.pt -d data/evolve
 ```
 :::
 
@@ -1376,7 +1415,7 @@ memory usage per slice. They show GPU utilization only if you schedule a full GP
 :::
 
 :::{style="text-align: center;"}
-![Typical output from `nvtop` on a full GPU](/fig/nvtop.png){width=80%}
+![Typical output from `nvtop` on a full GPU.](/fig/nvtop.png){width=80%}
 :::
 
 
