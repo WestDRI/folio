@@ -83,9 +83,9 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <link href="site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" class="quarto-color-scheme-extra" id="quarto-text-highlighting-styles">
 <script src="site_libs/bootstrap/bootstrap.min.js"></script>
 <link href="site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
-<link href="site_libs/bootstrap/bootstrap-ea5cf2a5e90c3ae677599e21642e315d.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
-<link href="site_libs/bootstrap/bootstrap-dark-50d3d39457cc013a48467697e914b183.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
-<link href="site_libs/bootstrap/bootstrap-ea5cf2a5e90c3ae677599e21642e315d.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
+<link href="site_libs/bootstrap/bootstrap-b895890281d6afa0552dc87b040ceaa3.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
+<link href="site_libs/bootstrap/bootstrap-dark-d37d058d438165e7230de55358fcec0d.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
+<link href="site_libs/bootstrap/bootstrap-b895890281d6afa0552dc87b040ceaa3.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
 <script id="quarto-search-options" type="application/json">{
   "location": "sidebar",
   "copy-button": false,
@@ -334,8 +334,8 @@ window.Quarto = {
   <li><a href="#some-representative-solutions" id="toc-some-representative-solutions" class="nav-link" data-scroll-target="#some-representative-solutions">Some representative solutions</a></li>
   <li><a href="#difficulty-levels" id="toc-difficulty-levels" class="nav-link" data-scroll-target="#difficulty-levels">Difficulty levels</a></li>
   <li><a href="#prepare-training-and-testing-data" id="toc-prepare-training-and-testing-data" class="nav-link" data-scroll-target="#prepare-training-and-testing-data">Prepare training and testing data</a></li>
-  <li><a href="#neural-net-types-early-experiments" id="toc-neural-net-types-early-experiments" class="nav-link" data-scroll-target="#neural-net-types-early-experiments">Neural net types: early experiments</a></li>
   <li><a href="#temporal-dimension" id="toc-temporal-dimension" class="nav-link" data-scroll-target="#temporal-dimension">Temporal dimension</a></li>
+  <li><a href="#neural-net-types-early-experiments" id="toc-neural-net-types-early-experiments" class="nav-link" data-scroll-target="#neural-net-types-early-experiments">Neural net types: early experiments</a></li>
   <li><a href="#fourier-neural-operator-fno" id="toc-fourier-neural-operator-fno" class="nav-link" data-scroll-target="#fourier-neural-operator-fno">Fourier Neural Operator (FNO)</a></li>
   <li><a href="#training" id="toc-training" class="nav-link" data-scroll-target="#training">Training</a></li>
   <li><a href="#inference" id="toc-inference" class="nav-link" data-scroll-target="#inference">Inference</a></li>
@@ -527,26 +527,22 @@ window.Quarto = {
 <span id="cb4-94"><a href="#cb4-94" aria-hidden="true" tabindex="-1"></a>}</span>
 <span id="cb4-95"><a href="#cb4-95" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb4-96"><a href="#cb4-96" aria-hidden="true" tabindex="-1"></a><span class="kw">proc</span> plotPressure(step,run) {</span>
-<span id="cb4-97"><a href="#cb4-97" aria-hidden="true" tabindex="-1"></a>  // <span class="kw">var</span> output: [largerMesh] <span class="dt">real</span>;</span>
-<span id="cb4-98"><a href="#cb4-98" aria-hidden="true" tabindex="-1"></a>  <span class="kw">var</span> output = P;</span>
-<span id="cb4-99"><a href="#cb4-99" aria-hidden="true" tabindex="-1"></a>  <span class="kw">for</span> (i,j) <span class="kw">in</span> output.<span class="kw">domain</span> {</span>
-<span id="cb4-100"><a href="#cb4-100" aria-hidden="true" tabindex="-1"></a>    <span class="kw">if</span> output[i,j] &lt; <span class="fl">0.0</span> <span class="kw">then</span> output[i,j] = <span class="fl">0.0</span>;</span>
-<span id="cb4-101"><a href="#cb4-101" aria-hidden="true" tabindex="-1"></a>    //<span class="kw">if</span> output[i,j] &gt; <span class="fl">0.10</span> <span class="kw">then</span> output[i,j] = <span class="fl">1.0</span>;</span>
-<span id="cb4-102"><a href="#cb4-102" aria-hidden="true" tabindex="-1"></a>  }</span>
-<span id="cb4-103"><a href="#cb4-103" aria-hidden="true" tabindex="-1"></a>  <span class="kw">var</span> smin = min <span class="kw">reduce</span>(output);</span>
-<span id="cb4-104"><a href="#cb4-104" aria-hidden="true" tabindex="-1"></a>  <span class="kw">var</span> smax = max <span class="kw">reduce</span>(output);</span>
-<span id="cb4-105"><a href="#cb4-105" aria-hidden="true" tabindex="-1"></a>  // writeln(smin, <span class="st">"  "</span>, smax);</span>
-<span id="cb4-106"><a href="#cb4-106" aria-hidden="true" tabindex="-1"></a>  <span class="kw">for</span> i <span class="kw">in</span> <span class="dv">1</span>..n {</span>
-<span id="cb4-107"><a href="#cb4-107" aria-hidden="true" tabindex="-1"></a>    <span class="kw">for</span> j <span class="kw">in</span> <span class="dv">1</span>..n {</span>
-<span id="cb4-108"><a href="#cb4-108" aria-hidden="true" tabindex="-1"></a>      <span class="kw">var</span> idx = ((output[j,n-i+<span class="dv">1</span>]-smin)/(smax-smin)*<span class="dv">255</span>):<span class="dt">int</span> + <span class="dv">1</span>; //scale to <span class="dv">1</span>..<span class="dv">256</span></span>
-<span id="cb4-109"><a href="#cb4-109" aria-hidden="true" tabindex="-1"></a>      colour[i,j] = ((cmap[idx,<span class="dv">1</span>]*<span class="dv">255</span>):<span class="dt">int</span>, (cmap[idx,<span class="dv">2</span>]*<span class="dv">255</span>):<span class="dt">int</span>, (cmap[idx,<span class="dv">3</span>]*<span class="dv">255</span>):<span class="dt">int</span>);</span>
-<span id="cb4-110"><a href="#cb4-110" aria-hidden="true" tabindex="-1"></a>    }</span>
-<span id="cb4-111"><a href="#cb4-111" aria-hidden="true" tabindex="-1"></a>  }</span>
-<span id="cb4-112"><a href="#cb4-112" aria-hidden="true" tabindex="-1"></a>  <span class="kw">var</span> pixels = colorToPixel(colour);   // array of pixels</span>
-<span id="cb4-113"><a href="#cb4-113" aria-hidden="true" tabindex="-1"></a>  <span class="kw">var</span> filename = <span class="st">"r"</span> + fourDigits(run) + <span class="st">"s"</span> + fourDigits(step)+<span class="st">".png"</span>;</span>
-<span id="cb4-114"><a href="#cb4-114" aria-hidden="true" tabindex="-1"></a>  // writeln(<span class="st">"writing "</span>, filename);</span>
-<span id="cb4-115"><a href="#cb4-115" aria-hidden="true" tabindex="-1"></a>  writeImage(filename, imageType.png, pixels);</span>
-<span id="cb4-116"><a href="#cb4-116" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb4-97"><a href="#cb4-97" aria-hidden="true" tabindex="-1"></a>  <span class="kw">var</span> output = P;</span>
+<span id="cb4-98"><a href="#cb4-98" aria-hidden="true" tabindex="-1"></a>  <span class="kw">for</span> (i,j) <span class="kw">in</span> output.<span class="kw">domain</span> {</span>
+<span id="cb4-99"><a href="#cb4-99" aria-hidden="true" tabindex="-1"></a>    <span class="kw">if</span> output[i,j] &lt; <span class="fl">0.0</span> <span class="kw">then</span> output[i,j] = <span class="fl">0.0</span>;</span>
+<span id="cb4-100"><a href="#cb4-100" aria-hidden="true" tabindex="-1"></a>  }</span>
+<span id="cb4-101"><a href="#cb4-101" aria-hidden="true" tabindex="-1"></a>  <span class="kw">var</span> smin = min <span class="kw">reduce</span>(output);</span>
+<span id="cb4-102"><a href="#cb4-102" aria-hidden="true" tabindex="-1"></a>  <span class="kw">var</span> smax = max <span class="kw">reduce</span>(output);</span>
+<span id="cb4-103"><a href="#cb4-103" aria-hidden="true" tabindex="-1"></a>  <span class="kw">for</span> i <span class="kw">in</span> <span class="dv">1</span>..n {</span>
+<span id="cb4-104"><a href="#cb4-104" aria-hidden="true" tabindex="-1"></a>    <span class="kw">for</span> j <span class="kw">in</span> <span class="dv">1</span>..n {</span>
+<span id="cb4-105"><a href="#cb4-105" aria-hidden="true" tabindex="-1"></a>      <span class="kw">var</span> idx = ((output[j,n-i+<span class="dv">1</span>]-smin)/(smax-smin)*<span class="dv">255</span>):<span class="dt">int</span> + <span class="dv">1</span>; //scale to <span class="dv">1</span>..<span class="dv">256</span></span>
+<span id="cb4-106"><a href="#cb4-106" aria-hidden="true" tabindex="-1"></a>      colour[i,j] = ((cmap[idx,<span class="dv">1</span>]*<span class="dv">255</span>):<span class="dt">int</span>, (cmap[idx,<span class="dv">2</span>]*<span class="dv">255</span>):<span class="dt">int</span>, (cmap[idx,<span class="dv">3</span>]*<span class="dv">255</span>):<span class="dt">int</span>);</span>
+<span id="cb4-107"><a href="#cb4-107" aria-hidden="true" tabindex="-1"></a>    }</span>
+<span id="cb4-108"><a href="#cb4-108" aria-hidden="true" tabindex="-1"></a>  }</span>
+<span id="cb4-109"><a href="#cb4-109" aria-hidden="true" tabindex="-1"></a>  <span class="kw">var</span> pixels = colorToPixel(colour);   // array of pixels</span>
+<span id="cb4-110"><a href="#cb4-110" aria-hidden="true" tabindex="-1"></a>  <span class="kw">var</span> filename = <span class="st">"r"</span> + fourDigits(run) + <span class="st">"s"</span> + fourDigits(step)+<span class="st">".png"</span>;</span>
+<span id="cb4-111"><a href="#cb4-111" aria-hidden="true" tabindex="-1"></a>  writeImage(filename, imageType.png, pixels);</span>
+<span id="cb4-112"><a href="#cb4-112" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <p>You will also need <code>sciplot.chpl</code> (below) that reads a colour map from the <a href="https://raw.githubusercontent.com/razoumov/simdata/refs/heads/main/viridis.csv" target="_blank">CSV file</a>:</p>
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb5"><pre class="sourceCode chpl code-with-copy"><code class="sourceCode chapel"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="kw">use</span> IO;</span>
 <span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a><span class="kw">use</span> List;</span>
@@ -581,7 +577,8 @@ window.Quarto = {
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb6"><pre class="sourceCode sh code-with-copy"><code class="sourceCode bash"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="ex">module</span> load chapel-multicore</span>
 <span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a><span class="ex">chpl</span> <span class="at">--fast</span> acoustic2D.chpl</span>
 <span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a><span class="fu">wget</span> https://raw.githubusercontent.com/razoumov/simdata/refs/heads/main/viridis.csv</span>
-<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a><span class="ex">srun</span> <span class="at">--time</span><span class="op">=</span>0:10:0 <span class="at">--mem-per-cpu</span><span class="op">=</span>3600 ./acoustic2D <span class="at">--nt</span><span class="op">=</span>500 <span class="at">--nout</span><span class="op">=</span>50</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a><span class="ex">srun</span> <span class="at">--unbuffered</span> <span class="at">--time</span><span class="op">=</span>0:10:0 <span class="at">--mem-per-cpu</span><span class="op">=</span>3600 <span class="dt">\</span></span>
+<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a>     ./acoustic2D <span class="at">--nt</span><span class="op">=</span>500 <span class="at">--nout</span><span class="op">=</span>50</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <!-- For all the images, our naming scheme is: -->
 <!-- `frame800010079.png` file name includes the following pieces: -->
 <!-- - 8 is the model number -->
@@ -685,9 +682,9 @@ window.Quarto = {
 <section id="difficulty-levels" class="level2">
 <h2 class="anchored" data-anchor-id="difficulty-levels">Difficulty levels</h2>
 <p>We will build our neural networks in order of increasing solution complexity:</p>
-<p>   <span style="color: blue;"><strong>Level 1</strong>:</span> &nbsp; single point source placed randomly into the 2D domain,<br>
-   <span style="color: blue;"><strong>Level 2</strong>:</span> &nbsp; 1-5 randomly placed point sources, and<br>
-   <span style="color: blue;"><strong>Level 3</strong>:</span> &nbsp; 1-5 point sources or a single linear source, all randomly placed.</p>
+<p>   <span style="color: blue;"><strong>Level 1:</strong></span> &nbsp; single point source placed randomly into the 2D domain,<br>
+   <span style="color: blue;"><strong>Level 2:</strong></span> &nbsp; 1-5 randomly placed point sources, and<br>
+   <span style="color: blue;"><strong>Level 3:</strong></span> &nbsp; 1-5 point sources or a single linear source, all randomly placed.</p>
 </section>
 <section id="prepare-training-and-testing-data" class="level2">
 <h2 class="anchored" data-anchor-id="prepare-training-and-testing-data">Prepare training and testing data</h2>
@@ -697,7 +694,8 @@ window.Quarto = {
 <span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a><span class="ex">module</span> load chapel-multicore</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <p>We will run models 8-9 to generate synthetic data for training a generative AI model for all three levels of difficulty. To run, for example, model 8 once and save every frame for movie creation, we can use the following commands:</p>
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb9"><pre class="sourceCode sh code-with-copy"><code class="sourceCode bash"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="ex">chpl</span> <span class="at">--fast</span> acoustic2D.chpl</span>
-<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a><span class="ex">srun</span> <span class="at">--time</span><span class="op">=</span>0:10:0 <span class="at">--mem-per-cpu</span><span class="op">=</span>3600 ./acoustic2D <span class="at">--model</span><span class="op">=</span>8 <span class="at">--nout</span><span class="op">=</span>1</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a><span class="ex">srun</span> <span class="at">--unbuffered</span> <span class="at">--time</span><span class="op">=</span>0:10:0 <span class="at">--mem-per-cpu</span><span class="op">=</span>3600 <span class="dt">\</span></span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a>     ./acoustic2D <span class="at">--model</span><span class="op">=</span>8 <span class="at">--nout</span><span class="op">=</span>1</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <p>to produce 251 frames that can be merged into a movie.</p>
 <!-- A full production run will include both models 8 and 9: -->
 <p>We start with model 8 with a single source. For each run we use <code>--nout=250 --nt=250</code>, i.e.&nbsp;there are two output files per each run: the initial condition + timestep 250.</p>
@@ -705,53 +703,16 @@ window.Quarto = {
 <span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a><span class="ex">chpl</span> <span class="at">--fast</span> acoustic2D.chpl</span>
 <span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a><span class="fu">mkdir</span> <span class="at">-p</span> data/<span class="dt">{training</span><span class="op">,</span><span class="dt">single</span><span class="op">,</span><span class="dt">multi</span><span class="op">,</span><span class="dt">line}</span></span>
 <span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a><span class="ex">/bin/rm</span> data/training/<span class="pp">*</span></span>
-<span id="cb10-5"><a href="#cb10-5" aria-hidden="true" tabindex="-1"></a><span class="ex">srun</span> <span class="at">--unbuffered</span> <span class="at">--time</span><span class="op">=</span>0:10:0 <span class="at">--mem-per-cpu</span><span class="op">=</span>3600 ./acoustic2D <span class="at">--model</span><span class="op">=</span>8 <span class="at">--nout</span><span class="op">=</span>250 <span class="at">--nt</span><span class="op">=</span>250 <span class="at">--nruns</span><span class="op">=</span>100</span>
-<span id="cb10-6"><a href="#cb10-6" aria-hidden="true" tabindex="-1"></a><span class="fu">mv</span> r<span class="pp">????</span>s<span class="pp">????</span>.png data/training</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb10-5"><a href="#cb10-5" aria-hidden="true" tabindex="-1"></a><span class="ex">srun</span> <span class="at">--unbuffered</span> <span class="at">--time</span><span class="op">=</span>0:10:0 <span class="at">--mem-per-cpu</span><span class="op">=</span>3600 <span class="dt">\</span></span>
+<span id="cb10-6"><a href="#cb10-6" aria-hidden="true" tabindex="-1"></a>     ./acoustic2D <span class="at">--model</span><span class="op">=</span>8 <span class="at">--nout</span><span class="op">=</span>250 <span class="at">--nt</span><span class="op">=</span>250 <span class="at">--nruns</span><span class="op">=</span>100</span>
+<span id="cb10-7"><a href="#cb10-7" aria-hidden="true" tabindex="-1"></a><span class="fu">mv</span> r<span class="pp">????</span>s<span class="pp">????</span>.png data/training</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <p>This will give us 100 pairs of files to train the model.</p>
 <p>We also need test images:</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb11"><pre class="sourceCode sh code-with-copy"><code class="sourceCode bash"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="co"># srun --unbuffered --time=0:10:0 --mem-per-cpu=3600 ./acoustic2D --model=8 --nt=0 --nruns=5   # just the initial conditions</span></span>
-<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a><span class="ex">srun</span> <span class="at">--unbuffered</span> <span class="at">--time</span><span class="op">=</span>0:10:0 <span class="at">--mem-per-cpu</span><span class="op">=</span>3600 ./acoustic2D <span class="at">--model</span><span class="op">=</span>8 <span class="at">--nout</span><span class="op">=</span>250 <span class="at">--nt</span><span class="op">=</span>250 <span class="at">--nruns</span><span class="op">=</span>5   <span class="co"># 2 files per run</span></span>
-<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a><span class="fu">mv</span> r<span class="pp">????</span>s<span class="pp">????</span>.png data/single</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-</section>
-<section id="neural-net-types-early-experiments" class="level2">
-<h2 class="anchored" data-anchor-id="neural-net-types-early-experiments">Neural net types: early experiments</h2>
-<p>As a first approach, we could try a standard dense (fully connected) network that maps an input image to its corresponding solution image at <code>t=250</code> through several hidden layers. However, this architecture tends to perform poorly on generative tasks: flattening a 2D spatial field into a 1D vector discards the problem’s geometric and physical structure, forcing the network to learn spatial relationships from scratch.</p>
-<p>An improvement wold be to use a <strong>convolutional neural network</strong> (CNN). In this approach, convolutional filters are applied to local patches of pixels, with the results feeding into neurons in the next layer. Each neuron therefore receives input from a small region of the previous layer, which reduces the number of parameters compared to a fully connected network and enables the model to recognize features even when they are spatially shifted in the input (<em>translation invariance</em>) or when we change grid resolution. By stacking layers with different filters, the network can learn increasingly complex features.</p>
-<div style="text-align: center;">
-<div class="quarto-figure quarto-figure-center">
-<figure class="figure">
-<p><img src="./fig/cnn.png" class="img-fluid figure-img"></p>
-<figcaption>From <a href="https://codetolight.wordpress.com/2017/11/29/getting-started-with-pytorch-for-deep-learning-part-3-neural-network-basics" target="_blank">Programming Journeys by Rensu Theart</a></figcaption>
-</figure>
-</div>
-</div>
-<p>CNNs are great for processing images (these contain a lot of redundant spatial information!) and detecting patterns, and they work ideally for classification tasks. In short, convolutional layers extract high-level features (detecting patterns and objects) while reducing the spatial resolution – we would call this an <em>encoder</em> network.</p>
-<p>To make convolutional layers work for an image-to-image generative neural network, you might to add a <em>decoder</em> part in which you reconstruct the spatial information (<em>where</em> these objects are), forming what is formally called a <strong>Convolutional Autoencoder</strong> (CAE) network. Unfortunately, a CAE works very slowly to generate a PDE solution, as spatial information gets almost lost in the convolutional layers and, as a result, propagates very slowly into the output layer (reconstructed solution).</p>
-<p>To speed up convergence, a <strong>U-Net</strong> introduces <em>skip connections</em> that pass low-level pixel data from the input image (or encoder) to the decoder. For example, you can convolve one of the encoder layers with one of the decoder layers.</p>
-<!-- A further improvement would be a **generative adversarial network** (GAN), where two neural networks -- a -->
-<!-- CNN-based generator and a CNN-based discriminator -- compete against each other to create realistic data that -->
-<!-- mimic the training set. -->
-<p>In my experiments, none of these networks performed well. I won’t bore you with details, just will show you a typical solution with a convolutional autoencoder:</p>
-<div style="text-align: center;">
-<div class="quarto-figure quarto-figure-center">
-<figure class="figure">
-<p><img src="./fig/cae.png" class="img-fluid figure-img"></p>
-<figcaption>Initial condition (left), exact solution (center), neural network prediction (right) after 370 epochs</figcaption>
-</figure>
-</div>
-</div>
-<p>While this network can accurately position the circle around the initial dot (easy to verify with other initial conditions), it fails to reproduce the solution. You can also see this in the training loss evolution: it essentially plateaus at a high value. I tested variants with different spatial downsampling, and even removing downsampling entirely, but that did not help.</p>
-<p>Similarly, U-Nets also struggle with PDEs. While U-Nets are great at identifying and locating patterns, and learning low-frequency shapes, they can’t quite capture high-frequency gradients in a PDE solution. You could try a smoother activation function, increase the depth of the network, play with individual layers, but so far I have not found a good solution for this problem with UNet-type networks.</p>
-<!-- ## Convolution kernels -->
-<!-- When you apply a convolutional kernel, the model doesn't know what it's supposed to "see" -->
-<!-- yet. To start the learning process, PyTorch fills the kernel with small random numbers and in such a way that -->
-<!-- the weights are varied enough that the neurons don't all learn the same thing, and also small enough that the -->
-<!-- math doesn't "explode" during the first pass. -->
-<!-- For a 3x3 convolution, the kernel is a 4D array. If `in_features=1` and `out_features=64`, the kernel shape is -->
-<!-- (3, 3, in_features, out_features). If `in_features=1` and `out_features=64`, there are effectively 64 -->
-<!-- different 3x3 filters, each looking for a different pattern like an edge, a curve, or a dot. -->
-<!-- While initially the kernel is random, an optimizer slightly tweaks those numbers. After training, those values -->
-<!-- are no longer random: they might represent specific visual features. -->
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb11"><pre class="sourceCode sh code-with-copy"><code class="sourceCode bash"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="co"># srun --unbuffered --time=0:10:0 --mem-per-cpu=3600 \</span></span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a><span class="co">#      ./acoustic2D --model=8 --nt=0 --nruns=5   # just the initial conditions</span></span>
+<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a><span class="ex">srun</span> <span class="at">--unbuffered</span> <span class="at">--time</span><span class="op">=</span>0:10:0 <span class="at">--mem-per-cpu</span><span class="op">=</span>3600 <span class="dt">\</span></span>
+<span id="cb11-4"><a href="#cb11-4" aria-hidden="true" tabindex="-1"></a>     ./acoustic2D <span class="at">--model</span><span class="op">=</span>8 <span class="at">--nout</span><span class="op">=</span>250 <span class="at">--nt</span><span class="op">=</span>250 <span class="at">--nruns</span><span class="op">=</span>5   <span class="co"># 2 files per run</span></span>
+<span id="cb11-5"><a href="#cb11-5" aria-hidden="true" tabindex="-1"></a><span class="fu">mv</span> r<span class="pp">????</span>s<span class="pp">????</span>.png data/single</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </section>
 <section id="temporal-dimension" class="level2">
 <h2 class="anchored" data-anchor-id="temporal-dimension">Temporal dimension</h2>
@@ -793,7 +754,7 @@ window.Quarto = {
 <td style="text-align: center;"></td>
 <td style="text-align: center;">solution at one time step</td>
 <td style="text-align: center;">solution at the next time step</td>
-<td style="text-align: center;">easiest: small evolution</td>
+<td style="text-align: center;">easy: small evolution</td>
 <td style="text-align: center;"></td>
 </tr>
 <tr class="even">
@@ -806,6 +767,46 @@ window.Quarto = {
 </tbody>
 </table>
 <p>We will design the neural network to train on multiple time steps and return solutions at multiple time steps for arbitrary initial conditions (line 2). First, though, we’ll train it on a single time step <code>t=250</code> (line 1), then extend it to produce time-dependent solutions across many time steps.</p>
+</section>
+<section id="neural-net-types-early-experiments" class="level2">
+<h2 class="anchored" data-anchor-id="neural-net-types-early-experiments">Neural net types: early experiments</h2>
+<p>As a first approach, we could try a standard dense (fully connected) network that maps an input image to its corresponding solution image at <code>t=250</code> through several hidden layers. However, this architecture tends to perform poorly on generative tasks: flattening a 2D spatial field into a 1D vector discards the problem’s geometric and physical structure, forcing the network to learn spatial relationships from scratch.</p>
+<p>An improvement wold be to use a <strong>convolutional neural network</strong> (CNN). In this approach, convolutional filters are applied to local patches of pixels, with the results feeding into neurons in the next layer. Each neuron therefore receives input from a small region of the previous layer, which reduces the number of parameters compared to a fully connected network and enables the model to recognize features even when they are spatially shifted in the input (<em>translation invariance</em>) or when we change grid resolution. By stacking layers with different filters, the network can learn increasingly complex features.</p>
+<div style="text-align: center;">
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="./fig/cnn.png" class="img-fluid figure-img"></p>
+<figcaption>From <a href="https://codetolight.wordpress.com/2017/11/29/getting-started-with-pytorch-for-deep-learning-part-3-neural-network-basics" target="_blank">Programming Journeys by Rensu Theart</a></figcaption>
+</figure>
+</div>
+</div>
+<p>CNNs are great for processing images (these contain a lot of redundant spatial information!) and detecting patterns, and they work ideally for classification tasks. In short, convolutional layers extract high-level features (detecting patterns and objects) while reducing the spatial resolution – we would call this an <em>encoder</em> network.</p>
+<p>To make convolutional layers work for an image-to-image generative neural network, you might to add a <em>decoder</em> part in which you reconstruct the spatial information (<em>where</em> these objects are), forming what is formally called a <strong>Convolutional Autoencoder</strong> (CAE) network. Unfortunately, a CAE works very slowly to generate a PDE solution, as spatial information gets almost lost in the convolutional layers and, as a result, propagates very slowly into the output layer (reconstructed solution).</p>
+<p>To speed up convergence, a <strong>U-Net</strong> introduces <em>skip connections</em> that pass low-level pixel data from the input image (or encoder) to the decoder. For example, you can convolve one of the encoder layers with one of the decoder layers.</p>
+<!-- A further improvement would be a **generative adversarial network** (GAN), where two neural networks -- a -->
+<!-- CNN-based generator and a CNN-based discriminator -- compete against each other to create realistic data that -->
+<!-- mimic the training set. -->
+<p>In my experiments, none of these networks performed well. I won’t bore you with details, just will show you a typical solution with a convolutional autoencoder:</p>
+<div style="text-align: center;">
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="./fig/cae.png" class="img-fluid figure-img"></p>
+<figcaption>Initial condition (left), exact solution (center), neural network prediction (right) after 370 epochs</figcaption>
+</figure>
+</div>
+</div>
+<p>While this network can accurately position the circle around the initial dot (easy to verify with other initial conditions), it fails to reproduce the solution. You can also see this in the training loss evolution: it essentially plateaus at a high value. I tested variants with different spatial downsampling, and even removing downsampling entirely, but that did not help.</p>
+<p>Similarly, U-Nets also struggle with PDEs. While U-Nets are great at identifying and locating patterns, and learning low-frequency shapes, they can’t quite capture high-frequency gradients in a PDE solution. You could try a smoother activation function, increase the depth of the network, play with individual layers, but so far I have not found a good solution for this problem with UNet-type networks.</p>
+<!-- ## Convolution kernels -->
+<!-- When you apply a convolutional kernel, the model doesn't know what it's supposed to "see" -->
+<!-- yet. To start the learning process, PyTorch fills the kernel with small random numbers and in such a way that -->
+<!-- the weights are varied enough that the neurons don't all learn the same thing, and also small enough that the -->
+<!-- math doesn't "explode" during the first pass. -->
+<!-- For a 3x3 convolution, the kernel is a 4D array. If `in_features=1` and `out_features=64`, the kernel shape is -->
+<!-- (3, 3, in_features, out_features). If `in_features=1` and `out_features=64`, there are effectively 64 -->
+<!-- different 3x3 filters, each looking for a different pattern like an edge, a curve, or a dot. -->
+<!-- While initially the kernel is random, an optimizer slightly tweaks those numbers. After training, those values -->
+<!-- are no longer random: they might represent specific visual features. -->
 </section>
 <section id="fourier-neural-operator-fno" class="level2">
 <h2 class="anchored" data-anchor-id="fourier-neural-operator-fno">Fourier Neural Operator (FNO)</h2>
@@ -835,73 +836,74 @@ window.Quarto = {
 <p>Another appealing property of FNOs is their ability to generate solutions at <em>higher spatial resolution</em> than those used during training, effectively enabling super-resolution of numerical solutions.</p>
 <!-- - captures global patterns by filtering Fourier coefficients -->
 <p>Now let’s take a look at our network architecture in detail.</p>
+<!-- ::: {.callout-caution} -->
+<!-- ##### Disclaimer -->
+<!-- Significant portions of the following code were generated with AI. I guided the implementation toward the -->
+<!-- target FNO architecture, iterated until the model converged, and validated its behaviour for test cases. -->
+<!-- ::: -->
 <!-- This code implements a 2D Fourier Neural Operator (FNO2d) in PyTorch. -->
 <p>In the file <code>fourierModule.py</code>, the <code>FNO2d</code> class defines the high-level network architecture that combines multiple Fourier blocks with lifting and projection layers:</p>
 <ul>
 <li>takes a 2D initial field (B, 1, H, W)</li>
 <li>predicts all <code>out_steps</code> (default 50) future frames</li>
 <li>the (B, 2, H, W) coordinate grid is generated on the fly inside <code>FNO2d.get_grid()</code> and <code>FNO2d.forward()</code> for every batch and every input resolution H<span class="math inline">\(\times\)</span>W</li>
-<li>pairs each spectral layer with parallel 1x1 convolution branch (<code>nn.Conv2d</code>)</li>
+<li>pairs each spectral layer with parallel 1x1 convolution (<code>nn.Conv2d</code>) that operates directly in physical space at every grid point; preserves local space interactions and high-frequency details</li>
 <li>there are <code>num_layers</code> (default 4) of each layer</li>
 </ul>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb12"><pre class="sourceCode py code-with-copy"><code class="sourceCode python"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> FNO2d(nn.Module):</span>
-<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a>    <span class="co">"""</span></span>
-<span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a><span class="co">    Maps initial condition u0 (1 channel + 2 spatial coordinates = 3 input channels)</span></span>
-<span id="cb12-4"><a href="#cb12-4" aria-hidden="true" tabindex="-1"></a><span class="co">    directly to all out_steps future timesteps (out_steps output channels).</span></span>
-<span id="cb12-5"><a href="#cb12-5" aria-hidden="true" tabindex="-1"></a><span class="co">    """</span></span>
-<span id="cb12-6"><a href="#cb12-6" aria-hidden="true" tabindex="-1"></a>    <span class="kw">def</span> <span class="fu">__init__</span>(<span class="va">self</span>, out_steps<span class="op">=</span><span class="dv">50</span>, modes1<span class="op">=</span><span class="dv">24</span>, modes2<span class="op">=</span><span class="dv">24</span>, width<span class="op">=</span><span class="dv">32</span>, num_layers<span class="op">=</span><span class="dv">4</span>):</span>
-<span id="cb12-7"><a href="#cb12-7" aria-hidden="true" tabindex="-1"></a>        <span class="bu">super</span>().<span class="fu">__init__</span>()</span>
-<span id="cb12-8"><a href="#cb12-8" aria-hidden="true" tabindex="-1"></a>        <span class="va">self</span>.out_steps <span class="op">=</span> out_steps</span>
-<span id="cb12-9"><a href="#cb12-9" aria-hidden="true" tabindex="-1"></a>        <span class="va">self</span>.modes1 <span class="op">=</span> modes1</span>
-<span id="cb12-10"><a href="#cb12-10" aria-hidden="true" tabindex="-1"></a>        <span class="va">self</span>.modes2 <span class="op">=</span> modes2</span>
-<span id="cb12-11"><a href="#cb12-11" aria-hidden="true" tabindex="-1"></a>        <span class="va">self</span>.width <span class="op">=</span> width</span>
-<span id="cb12-12"><a href="#cb12-12" aria-hidden="true" tabindex="-1"></a>        <span class="va">self</span>.lift <span class="op">=</span> nn.Linear(<span class="dv">3</span>, <span class="va">self</span>.width)</span>
-<span id="cb12-13"><a href="#cb12-13" aria-hidden="true" tabindex="-1"></a>        <span class="co"># truncate high Fourier modes (above modes1/modes2) =&gt; omit sharp local features and fine gradients</span></span>
-<span id="cb12-14"><a href="#cb12-14" aria-hidden="true" tabindex="-1"></a>        <span class="va">self</span>.conv_layers <span class="op">=</span> nn.ModuleList([</span>
-<span id="cb12-15"><a href="#cb12-15" aria-hidden="true" tabindex="-1"></a>            SpectralConv2d(<span class="va">self</span>.width, <span class="va">self</span>.width, <span class="va">self</span>.modes1, <span class="va">self</span>.modes2)</span>
-<span id="cb12-16"><a href="#cb12-16" aria-hidden="true" tabindex="-1"></a>            <span class="cf">for</span> _ <span class="kw">in</span> <span class="bu">range</span>(num_layers)</span>
-<span id="cb12-17"><a href="#cb12-17" aria-hidden="true" tabindex="-1"></a>        ])</span>
-<span id="cb12-18"><a href="#cb12-18" aria-hidden="true" tabindex="-1"></a>        <span class="co"># num_layers=4 (by default) 1x1 2D convolutions, one per Fourier block</span></span>
-<span id="cb12-19"><a href="#cb12-19" aria-hidden="true" tabindex="-1"></a>        <span class="co"># capture local / high-frequency detail</span></span>
-<span id="cb12-20"><a href="#cb12-20" aria-hidden="true" tabindex="-1"></a>        <span class="co"># operate directly in physical space at every grid point and preserves local space interactions</span></span>
-<span id="cb12-21"><a href="#cb12-21" aria-hidden="true" tabindex="-1"></a>        <span class="va">self</span>.w_layers <span class="op">=</span> nn.ModuleList([</span>
-<span id="cb12-22"><a href="#cb12-22" aria-hidden="true" tabindex="-1"></a>            nn.Conv2d(<span class="va">self</span>.width, <span class="va">self</span>.width, kernel_size<span class="op">=</span><span class="dv">1</span>)</span>
-<span id="cb12-23"><a href="#cb12-23" aria-hidden="true" tabindex="-1"></a>            <span class="cf">for</span> _ <span class="kw">in</span> <span class="bu">range</span>(num_layers)</span>
-<span id="cb12-24"><a href="#cb12-24" aria-hidden="true" tabindex="-1"></a>        ])</span>
-<span id="cb12-25"><a href="#cb12-25" aria-hidden="true" tabindex="-1"></a>        <span class="va">self</span>.proj1 <span class="op">=</span> nn.Linear(<span class="va">self</span>.width, <span class="dv">128</span>)</span>
-<span id="cb12-26"><a href="#cb12-26" aria-hidden="true" tabindex="-1"></a>        <span class="va">self</span>.proj2 <span class="op">=</span> nn.Linear(<span class="dv">128</span>, <span class="va">self</span>.out_steps)</span>
-<span id="cb12-27"><a href="#cb12-27" aria-hidden="true" tabindex="-1"></a>    <span class="kw">def</span> get_grid(<span class="va">self</span>, shape: <span class="bu">tuple</span>[<span class="bu">int</span>, <span class="bu">int</span>], device: torch.device) <span class="op">-&gt;</span> torch.Tensor:</span>
-<span id="cb12-28"><a href="#cb12-28" aria-hidden="true" tabindex="-1"></a>        height, width <span class="op">=</span> shape</span>
-<span id="cb12-29"><a href="#cb12-29" aria-hidden="true" tabindex="-1"></a>        grid_y <span class="op">=</span> torch.linspace(<span class="fl">0.0</span>, <span class="fl">1.0</span>, height, device<span class="op">=</span>device).view(<span class="dv">1</span>, <span class="dv">1</span>, height, <span class="dv">1</span>).expand(<span class="dv">1</span>, <span class="dv">1</span>, height, width)</span>
-<span id="cb12-30"><a href="#cb12-30" aria-hidden="true" tabindex="-1"></a>        grid_x <span class="op">=</span> torch.linspace(<span class="fl">0.0</span>, <span class="fl">1.0</span>, width, device<span class="op">=</span>device).view(<span class="dv">1</span>, <span class="dv">1</span>, <span class="dv">1</span>, width).expand(<span class="dv">1</span>, <span class="dv">1</span>, height, width)</span>
-<span id="cb12-31"><a href="#cb12-31" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> torch.cat((grid_x, grid_y), dim<span class="op">=</span><span class="dv">1</span>)  <span class="co"># (1, 2, nx, ny)</span></span>
-<span id="cb12-32"><a href="#cb12-32" aria-hidden="true" tabindex="-1"></a>    <span class="kw">def</span> forward(<span class="va">self</span>, x: torch.Tensor) <span class="op">-&gt;</span> torch.Tensor:</span>
-<span id="cb12-33"><a href="#cb12-33" aria-hidden="true" tabindex="-1"></a>        <span class="co"># takes initial condition x of shape (B, 1, height, width)</span></span>
-<span id="cb12-34"><a href="#cb12-34" aria-hidden="true" tabindex="-1"></a>        <span class="co"># x: (B, 1, nx, ny)</span></span>
-<span id="cb12-35"><a href="#cb12-35" aria-hidden="true" tabindex="-1"></a>        batch_size, _, height, width <span class="op">=</span> x.shape</span>
-<span id="cb12-36"><a href="#cb12-36" aria-hidden="true" tabindex="-1"></a>        grid <span class="op">=</span> <span class="va">self</span>.get_grid((height, width), x.device).expand(batch_size, <span class="op">-</span><span class="dv">1</span>, <span class="op">-</span><span class="dv">1</span>, <span class="op">-</span><span class="dv">1</span>)</span>
-<span id="cb12-37"><a href="#cb12-37" aria-hidden="true" tabindex="-1"></a>        <span class="co"># Concatenate initial state and spatial coordinates -&gt; (B, nx, ny, 3)</span></span>
-<span id="cb12-38"><a href="#cb12-38" aria-hidden="true" tabindex="-1"></a>        h <span class="op">=</span> torch.cat((x, grid), dim<span class="op">=</span><span class="dv">1</span>).permute(<span class="dv">0</span>, <span class="dv">2</span>, <span class="dv">3</span>, <span class="dv">1</span>)</span>
-<span id="cb12-39"><a href="#cb12-39" aria-hidden="true" tabindex="-1"></a>        h <span class="op">=</span> <span class="va">self</span>.lift(h).permute(<span class="dv">0</span>, <span class="dv">3</span>, <span class="dv">1</span>, <span class="dv">2</span>)  <span class="co"># (B, width, nx, ny)</span></span>
-<span id="cb12-40"><a href="#cb12-40" aria-hidden="true" tabindex="-1"></a>        <span class="cf">for</span> idx, (conv, w) <span class="kw">in</span> <span class="bu">enumerate</span>(<span class="bu">zip</span>(<span class="va">self</span>.conv_layers, <span class="va">self</span>.w_layers)):</span>
-<span id="cb12-41"><a href="#cb12-41" aria-hidden="true" tabindex="-1"></a>            h <span class="op">=</span> conv(h) <span class="op">+</span> w(h)</span>
-<span id="cb12-42"><a href="#cb12-42" aria-hidden="true" tabindex="-1"></a>            <span class="cf">if</span> idx <span class="op">&lt;</span> <span class="bu">len</span>(<span class="va">self</span>.conv_layers) <span class="op">-</span> <span class="dv">1</span>:</span>
-<span id="cb12-43"><a href="#cb12-43" aria-hidden="true" tabindex="-1"></a>                h <span class="op">=</span> F.gelu(h)</span>
-<span id="cb12-44"><a href="#cb12-44" aria-hidden="true" tabindex="-1"></a>        <span class="co"># project channel dimension to all 50 timesteps -&gt; (B, 50, nx, ny)</span></span>
-<span id="cb12-45"><a href="#cb12-45" aria-hidden="true" tabindex="-1"></a>        out <span class="op">=</span> h.permute(<span class="dv">0</span>, <span class="dv">2</span>, <span class="dv">3</span>, <span class="dv">1</span>)</span>
-<span id="cb12-46"><a href="#cb12-46" aria-hidden="true" tabindex="-1"></a>        out <span class="op">=</span> F.gelu(<span class="va">self</span>.proj1(out))</span>
-<span id="cb12-47"><a href="#cb12-47" aria-hidden="true" tabindex="-1"></a>        out <span class="op">=</span> <span class="va">self</span>.proj2(out).permute(<span class="dv">0</span>, <span class="dv">3</span>, <span class="dv">1</span>, <span class="dv">2</span>)</span>
-<span id="cb12-48"><a href="#cb12-48" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> out</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<!-- num_layers=4 (by default) 1x1 2D convolutions, one per Fourier block -->
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb12"><pre class="sourceCode py code-with-copy"><code class="sourceCode python"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> torch</span>
+<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> torch.nn <span class="im">as</span> nn</span>
+<span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> torch.nn.functional <span class="im">as</span> F</span>
+<span id="cb12-4"><a href="#cb12-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb12-5"><a href="#cb12-5" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> FNO2d(nn.Module):</span>
+<span id="cb12-6"><a href="#cb12-6" aria-hidden="true" tabindex="-1"></a>    <span class="co">"""</span></span>
+<span id="cb12-7"><a href="#cb12-7" aria-hidden="true" tabindex="-1"></a><span class="co">    Maps initial condition u0 (1 channel + 2 spatial coordinates = 3 input channels)</span></span>
+<span id="cb12-8"><a href="#cb12-8" aria-hidden="true" tabindex="-1"></a><span class="co">    directly to all out_steps future timesteps (out_steps output channels).</span></span>
+<span id="cb12-9"><a href="#cb12-9" aria-hidden="true" tabindex="-1"></a><span class="co">    """</span></span>
+<span id="cb12-10"><a href="#cb12-10" aria-hidden="true" tabindex="-1"></a>    <span class="kw">def</span> <span class="fu">__init__</span>(<span class="va">self</span>, out_steps<span class="op">=</span><span class="dv">50</span>, modes1<span class="op">=</span><span class="dv">24</span>, modes2<span class="op">=</span><span class="dv">24</span>, width<span class="op">=</span><span class="dv">32</span>, num_layers<span class="op">=</span><span class="dv">4</span>):</span>
+<span id="cb12-11"><a href="#cb12-11" aria-hidden="true" tabindex="-1"></a>        <span class="bu">super</span>().<span class="fu">__init__</span>()</span>
+<span id="cb12-12"><a href="#cb12-12" aria-hidden="true" tabindex="-1"></a>        <span class="va">self</span>.out_steps <span class="op">=</span> out_steps</span>
+<span id="cb12-13"><a href="#cb12-13" aria-hidden="true" tabindex="-1"></a>        <span class="va">self</span>.modes1 <span class="op">=</span> modes1</span>
+<span id="cb12-14"><a href="#cb12-14" aria-hidden="true" tabindex="-1"></a>        <span class="va">self</span>.modes2 <span class="op">=</span> modes2</span>
+<span id="cb12-15"><a href="#cb12-15" aria-hidden="true" tabindex="-1"></a>        <span class="va">self</span>.width <span class="op">=</span> width</span>
+<span id="cb12-16"><a href="#cb12-16" aria-hidden="true" tabindex="-1"></a>        <span class="va">self</span>.lift <span class="op">=</span> nn.Linear(<span class="dv">3</span>, <span class="va">self</span>.width)</span>
+<span id="cb12-17"><a href="#cb12-17" aria-hidden="true" tabindex="-1"></a>        <span class="co"># truncate high Fourier modes (above modes1/modes2) =&gt; omit sharp local features and fine gradients</span></span>
+<span id="cb12-18"><a href="#cb12-18" aria-hidden="true" tabindex="-1"></a>        <span class="va">self</span>.conv_layers <span class="op">=</span> nn.ModuleList([</span>
+<span id="cb12-19"><a href="#cb12-19" aria-hidden="true" tabindex="-1"></a>            SpectralConv2d(<span class="va">self</span>.width, <span class="va">self</span>.width, <span class="va">self</span>.modes1, <span class="va">self</span>.modes2)</span>
+<span id="cb12-20"><a href="#cb12-20" aria-hidden="true" tabindex="-1"></a>            <span class="cf">for</span> _ <span class="kw">in</span> <span class="bu">range</span>(num_layers)</span>
+<span id="cb12-21"><a href="#cb12-21" aria-hidden="true" tabindex="-1"></a>        ])</span>
+<span id="cb12-22"><a href="#cb12-22" aria-hidden="true" tabindex="-1"></a>        <span class="va">self</span>.w_layers <span class="op">=</span> nn.ModuleList([</span>
+<span id="cb12-23"><a href="#cb12-23" aria-hidden="true" tabindex="-1"></a>            nn.Conv2d(<span class="va">self</span>.width, <span class="va">self</span>.width, kernel_size<span class="op">=</span><span class="dv">1</span>)</span>
+<span id="cb12-24"><a href="#cb12-24" aria-hidden="true" tabindex="-1"></a>            <span class="cf">for</span> _ <span class="kw">in</span> <span class="bu">range</span>(num_layers)</span>
+<span id="cb12-25"><a href="#cb12-25" aria-hidden="true" tabindex="-1"></a>        ])</span>
+<span id="cb12-26"><a href="#cb12-26" aria-hidden="true" tabindex="-1"></a>        <span class="va">self</span>.proj1 <span class="op">=</span> nn.Linear(<span class="va">self</span>.width, <span class="dv">128</span>)</span>
+<span id="cb12-27"><a href="#cb12-27" aria-hidden="true" tabindex="-1"></a>        <span class="va">self</span>.proj2 <span class="op">=</span> nn.Linear(<span class="dv">128</span>, <span class="va">self</span>.out_steps)</span>
+<span id="cb12-28"><a href="#cb12-28" aria-hidden="true" tabindex="-1"></a>    <span class="kw">def</span> get_grid(<span class="va">self</span>, shape: <span class="bu">tuple</span>[<span class="bu">int</span>, <span class="bu">int</span>], device: torch.device) <span class="op">-&gt;</span> torch.Tensor:</span>
+<span id="cb12-29"><a href="#cb12-29" aria-hidden="true" tabindex="-1"></a>        height, width <span class="op">=</span> shape</span>
+<span id="cb12-30"><a href="#cb12-30" aria-hidden="true" tabindex="-1"></a>        grid_y <span class="op">=</span> torch.linspace(<span class="fl">0.0</span>, <span class="fl">1.0</span>, height, device<span class="op">=</span>device).view(<span class="dv">1</span>, <span class="dv">1</span>, height, <span class="dv">1</span>).expand(<span class="dv">1</span>, <span class="dv">1</span>, height, width)</span>
+<span id="cb12-31"><a href="#cb12-31" aria-hidden="true" tabindex="-1"></a>        grid_x <span class="op">=</span> torch.linspace(<span class="fl">0.0</span>, <span class="fl">1.0</span>, width, device<span class="op">=</span>device).view(<span class="dv">1</span>, <span class="dv">1</span>, <span class="dv">1</span>, width).expand(<span class="dv">1</span>, <span class="dv">1</span>, height, width)</span>
+<span id="cb12-32"><a href="#cb12-32" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> torch.cat((grid_x, grid_y), dim<span class="op">=</span><span class="dv">1</span>)  <span class="co"># (1, 2, nx, ny)</span></span>
+<span id="cb12-33"><a href="#cb12-33" aria-hidden="true" tabindex="-1"></a>    <span class="kw">def</span> forward(<span class="va">self</span>, x: torch.Tensor) <span class="op">-&gt;</span> torch.Tensor:</span>
+<span id="cb12-34"><a href="#cb12-34" aria-hidden="true" tabindex="-1"></a>        <span class="co"># takes initial condition x of shape (B, 1, height, width)</span></span>
+<span id="cb12-35"><a href="#cb12-35" aria-hidden="true" tabindex="-1"></a>        <span class="co"># x: (B, 1, nx, ny)</span></span>
+<span id="cb12-36"><a href="#cb12-36" aria-hidden="true" tabindex="-1"></a>        batch_size, _, height, width <span class="op">=</span> x.shape</span>
+<span id="cb12-37"><a href="#cb12-37" aria-hidden="true" tabindex="-1"></a>        grid <span class="op">=</span> <span class="va">self</span>.get_grid((height, width), x.device).expand(batch_size, <span class="op">-</span><span class="dv">1</span>, <span class="op">-</span><span class="dv">1</span>, <span class="op">-</span><span class="dv">1</span>)</span>
+<span id="cb12-38"><a href="#cb12-38" aria-hidden="true" tabindex="-1"></a>        <span class="co"># Concatenate initial state and spatial coordinates -&gt; (B, nx, ny, 3)</span></span>
+<span id="cb12-39"><a href="#cb12-39" aria-hidden="true" tabindex="-1"></a>        h <span class="op">=</span> torch.cat((x, grid), dim<span class="op">=</span><span class="dv">1</span>).permute(<span class="dv">0</span>, <span class="dv">2</span>, <span class="dv">3</span>, <span class="dv">1</span>)</span>
+<span id="cb12-40"><a href="#cb12-40" aria-hidden="true" tabindex="-1"></a>        h <span class="op">=</span> <span class="va">self</span>.lift(h).permute(<span class="dv">0</span>, <span class="dv">3</span>, <span class="dv">1</span>, <span class="dv">2</span>)  <span class="co"># (B, width, nx, ny)</span></span>
+<span id="cb12-41"><a href="#cb12-41" aria-hidden="true" tabindex="-1"></a>        <span class="cf">for</span> idx, (conv, w) <span class="kw">in</span> <span class="bu">enumerate</span>(<span class="bu">zip</span>(<span class="va">self</span>.conv_layers, <span class="va">self</span>.w_layers)):</span>
+<span id="cb12-42"><a href="#cb12-42" aria-hidden="true" tabindex="-1"></a>            h <span class="op">=</span> conv(h) <span class="op">+</span> w(h)</span>
+<span id="cb12-43"><a href="#cb12-43" aria-hidden="true" tabindex="-1"></a>            <span class="cf">if</span> idx <span class="op">&lt;</span> <span class="bu">len</span>(<span class="va">self</span>.conv_layers) <span class="op">-</span> <span class="dv">1</span>:</span>
+<span id="cb12-44"><a href="#cb12-44" aria-hidden="true" tabindex="-1"></a>                h <span class="op">=</span> F.gelu(h)</span>
+<span id="cb12-45"><a href="#cb12-45" aria-hidden="true" tabindex="-1"></a>        <span class="co"># project channel dimension to all 50 timesteps -&gt; (B, out_steps, nx, ny)</span></span>
+<span id="cb12-46"><a href="#cb12-46" aria-hidden="true" tabindex="-1"></a>        out <span class="op">=</span> h.permute(<span class="dv">0</span>, <span class="dv">2</span>, <span class="dv">3</span>, <span class="dv">1</span>)</span>
+<span id="cb12-47"><a href="#cb12-47" aria-hidden="true" tabindex="-1"></a>        out <span class="op">=</span> F.gelu(<span class="va">self</span>.proj1(out))</span>
+<span id="cb12-48"><a href="#cb12-48" aria-hidden="true" tabindex="-1"></a>        out <span class="op">=</span> <span class="va">self</span>.proj2(out).permute(<span class="dv">0</span>, <span class="dv">3</span>, <span class="dv">1</span>, <span class="dv">2</span>)</span>
+<span id="cb12-49"><a href="#cb12-49" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> out</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <p>We also define our basic spectral convolution layer inside the <code>SpectralConv2d</code> class:</p>
 <ul>
 <li><code>SpectralConv2d</code> is the core Fourier layer that multiplies selected frequency modes by learnable complex weights</li>
-<li>takes the following:
-<ul>
-<li>in_channels</li>
-<li>out_channels</li>
-<li>modes1 = number of low-frequency modes to keep along height</li>
-<li>modes2 = number of low-frequency modes to keep along width</li>
-</ul></li>
+<li>takes the following: <code>in_channels</code>, <code>out_channels</code>, <code>modes1</code> (number of low-frequency modes to keep along height), <code>modes2</code> (number of low-frequency modes to keep along width)</li>
 <li>the matrix multiplication <code>torch.einsum()</code> performs a frequency-domain linear transformation, which is the mathematical equivalent of a convolution in the spatial domain
 <ul>
 <li>the notation “bixy,ioxy-&gt;boxy” describes mapping of input/output dimensions for the complex matrix multiplication at every frequency coordinate: <code>b</code> = batch size, <code>i</code> = number of input channels, <code>o</code> = number of output channels, <code>x</code> and <code>y</code> = 2D frequency coordinates</li>
@@ -1106,7 +1108,8 @@ Table&nbsp;1: Data flow and tensor shapes through <code>FNO2d</code>.
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb23"><pre class="sourceCode sh code-with-copy"><code class="sourceCode bash"><span id="cb23-1"><a href="#cb23-1" aria-hidden="true" tabindex="-1"></a><span class="co"># sfucuda</span></span>
 <span id="cb23-2"><a href="#cb23-2" aria-hidden="true" tabindex="-1"></a><span class="co"># module load python/3.12.4 scipy-stack/2025a</span></span>
 <span id="cb23-3"><a href="#cb23-3" aria-hidden="true" tabindex="-1"></a><span class="co"># source /project/def-sponsor00/shared/env-simdata/bin/activate</span></span>
-<span id="cb23-4"><a href="#cb23-4" aria-hidden="true" tabindex="-1"></a><span class="ex">srun</span> <span class="at">--unbuffered</span> <span class="at">--time</span><span class="op">=</span>0:15:0 <span class="at">--mem</span><span class="op">=</span>7200 <span class="at">--gpus-per-node</span><span class="op">=</span>1 python train.py <span class="at">-m</span> data/b01.pt <span class="at">-d</span> data/training</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb23-4"><a href="#cb23-4" aria-hidden="true" tabindex="-1"></a><span class="ex">srun</span> <span class="at">--unbuffered</span> <span class="at">--time</span><span class="op">=</span>0:15:0 <span class="at">--mem</span><span class="op">=</span>7200 <span class="at">--gpus-per-node</span><span class="op">=</span>1 <span class="dt">\</span></span>
+<span id="cb23-5"><a href="#cb23-5" aria-hidden="true" tabindex="-1"></a>     python train.py <span class="at">-m</span> data/b01.pt <span class="at">-d</span> data/training</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="callout callout-style-default callout-caution callout-titled">
 <div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-4-contents" aria-controls="callout-4" aria-expanded="false" aria-label="Toggle callout">
 <div class="callout-icon-container">
@@ -1187,7 +1190,12 @@ Table&nbsp;1: Data flow and tensor shapes through <code>FNO2d</code>.
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb31"><pre class="sourceCode sh code-with-copy"><code class="sourceCode bash"><span id="cb31-1"><a href="#cb31-1" aria-hidden="true" tabindex="-1"></a><span class="co"># sfucuda</span></span>
 <span id="cb31-2"><a href="#cb31-2" aria-hidden="true" tabindex="-1"></a><span class="co"># module load python/3.12.4 scipy-stack/2025a</span></span>
 <span id="cb31-3"><a href="#cb31-3" aria-hidden="true" tabindex="-1"></a><span class="co"># source /project/def-sponsor00/shared/env-simdata/bin/activate</span></span>
-<span id="cb31-4"><a href="#cb31-4" aria-hidden="true" tabindex="-1"></a><span class="ex">srun</span> <span class="at">--time</span><span class="op">=</span>0:5:0 <span class="at">--mem</span><span class="op">=</span>7200 <span class="at">--gpus-per-node</span><span class="op">=</span>1 python infer.py <span class="at">-m</span> data/b01.pt <span class="at">-d</span> data/single</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb31-4"><a href="#cb31-4" aria-hidden="true" tabindex="-1"></a><span class="ex">srun</span> <span class="at">--time</span><span class="op">=</span>0:5:0 <span class="at">--mem</span><span class="op">=</span>7200 <span class="at">--gpus-per-node</span><span class="op">=</span>1 <span class="dt">\</span></span>
+<span id="cb31-5"><a href="#cb31-5" aria-hidden="true" tabindex="-1"></a>     python infer.py <span class="at">-m</span> data/b01.pt <span class="at">-d</span> data/single</span>
+<span id="cb31-6"><a href="#cb31-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb31-7"><a href="#cb31-7" aria-hidden="true" tabindex="-1"></a><span class="co"># laptop</span></span>
+<span id="cb31-8"><a href="#cb31-8" aria-hidden="true" tabindex="-1"></a><span class="fu">scp</span> sfucuda:simdata/data/single/<span class="dt">{r</span><span class="pp">????</span><span class="dt">s0250</span><span class="op">,</span><span class="dt">pred</span><span class="pp">????</span><span class="dt">}</span>.png .</span>
+<span id="cb31-9"><a href="#cb31-9" aria-hidden="true" tabindex="-1"></a><span class="ex">open</span> <span class="dt">{r</span><span class="pp">????</span><span class="dt">s0250</span><span class="op">,</span><span class="dt">pred</span><span class="pp">????</span><span class="dt">}</span>.png</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <p>Here is an example of a converging solution for a single source:</p>
 <!-- ```sh -->
 <!-- python infer.py -m data/b01-2.pt -d data/single && mv -f data/single/pred0001.png e02.png -->
@@ -1226,7 +1234,7 @@ Table&nbsp;1: Data flow and tensor shapes through <code>FNO2d</code>.
 <i class="callout-icon"></i>
 </div>
 <div class="callout-title-container flex-fill">
-<span class="screen-reader-only">Caution</span>Exercise: inference
+<span class="screen-reader-only">Caution</span>Exercise: inference on five initial states
 </div>
 <div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
 </div>
@@ -1240,14 +1248,16 @@ Table&nbsp;1: Data flow and tensor shapes through <code>FNO2d</code>.
 <section id="multi-point-source-model" class="level2">
 <h2 class="anchored" data-anchor-id="multi-point-source-model">Multi-point-source model</h2>
 <p>What happens if we try to run inference on an initial state with multiple sources (difficulty level 2)? Let’s try it!</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb32"><pre class="sourceCode sh code-with-copy"><code class="sourceCode bash"><span id="cb32-1"><a href="#cb32-1" aria-hidden="true" tabindex="-1"></a><span class="ex">srun</span> <span class="at">--unbuffered</span> <span class="at">--time</span><span class="op">=</span>0:10:0 <span class="at">--mem-per-cpu</span><span class="op">=</span>3600 ./acoustic2D <span class="at">--model</span><span class="op">=</span>8 <span class="at">--npmax</span><span class="op">=</span>5 <span class="at">--nout</span><span class="op">=</span>250 <span class="at">--nt</span><span class="op">=</span>250 <span class="at">--nruns</span><span class="op">=</span>5</span>
-<span id="cb32-2"><a href="#cb32-2" aria-hidden="true" tabindex="-1"></a><span class="fu">mv</span> r<span class="pp">????</span>s<span class="pp">????</span>.png data/multi</span>
-<span id="cb32-3"><a href="#cb32-3" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb32-4"><a href="#cb32-4" aria-hidden="true" tabindex="-1"></a><span class="ex">srun</span> <span class="at">--unbuffered</span> <span class="at">--time</span><span class="op">=</span>0:5:0 <span class="at">--mem</span><span class="op">=</span>3600 <span class="at">--gpus-per-node</span><span class="op">=</span>1 python infer.py <span class="at">-m</span> data/b01.pt <span class="at">-d</span> data/multi</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<p>Download these images to your laptop and open them (the exact commands will likely be different for you, depending on your setup and OS):</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb32"><pre class="sourceCode sh code-with-copy"><code class="sourceCode bash"><span id="cb32-1"><a href="#cb32-1" aria-hidden="true" tabindex="-1"></a><span class="ex">srun</span> <span class="at">--unbuffered</span> <span class="at">--time</span><span class="op">=</span>0:10:0 <span class="at">--mem-per-cpu</span><span class="op">=</span>3600 <span class="dt">\</span></span>
+<span id="cb32-2"><a href="#cb32-2" aria-hidden="true" tabindex="-1"></a>     ./acoustic2D <span class="at">--model</span><span class="op">=</span>8 <span class="at">--npmax</span><span class="op">=</span>5 <span class="at">--nout</span><span class="op">=</span>250 <span class="at">--nt</span><span class="op">=</span>250 <span class="at">--nruns</span><span class="op">=</span>5</span>
+<span id="cb32-3"><a href="#cb32-3" aria-hidden="true" tabindex="-1"></a><span class="fu">mv</span> r<span class="pp">????</span>s<span class="pp">????</span>.png data/multi</span>
+<span id="cb32-4"><a href="#cb32-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb32-5"><a href="#cb32-5" aria-hidden="true" tabindex="-1"></a><span class="ex">srun</span> <span class="at">--unbuffered</span> <span class="at">--time</span><span class="op">=</span>0:5:0 <span class="at">--mem</span><span class="op">=</span>3600 <span class="at">--gpus-per-node</span><span class="op">=</span>1 <span class="dt">\</span></span>
+<span id="cb32-6"><a href="#cb32-6" aria-hidden="true" tabindex="-1"></a>     python infer.py <span class="at">-m</span> data/b01.pt <span class="at">-d</span> data/multi</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Download these images to your laptop and open them (the exact commands will likely be different for you, depending on your setup and your OS):</p>
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb33"><pre class="sourceCode sh code-with-copy"><code class="sourceCode bash"><span id="cb33-1"><a href="#cb33-1" aria-hidden="true" tabindex="-1"></a><span class="co"># laptop</span></span>
-<span id="cb33-2"><a href="#cb33-2" aria-hidden="true" tabindex="-1"></a><span class="fu">scp</span> sfucuda:simdata/data/multi/pred<span class="pp">????</span>.png .</span>
-<span id="cb33-3"><a href="#cb33-3" aria-hidden="true" tabindex="-1"></a><span class="ex">open</span> pred<span class="pp">????</span>.png</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb33-2"><a href="#cb33-2" aria-hidden="true" tabindex="-1"></a><span class="fu">scp</span> sfucuda:simdata/data/multi/<span class="dt">{r</span><span class="pp">????</span><span class="dt">s0250</span><span class="op">,</span><span class="dt">pred</span><span class="pp">????</span><span class="dt">}</span>.png .</span>
+<span id="cb33-3"><a href="#cb33-3" aria-hidden="true" tabindex="-1"></a><span class="ex">open</span> <span class="dt">{r</span><span class="pp">????</span><span class="dt">s0250</span><span class="op">,</span><span class="dt">pred</span><span class="pp">????</span><span class="dt">}</span>.png</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <!-- ```sh -->
 <!-- mergeImagesHorizontally -o dec2.png 500 pred000{4,5,1}.png -->
 <!-- compress --replace dec2.png -->
@@ -1266,18 +1276,24 @@ Table&nbsp;1: Data flow and tensor shapes through <code>FNO2d</code>.
 <!-- Bottom row: two sources with exact (left) and FNO solution (right).](/fig/fno2.png){width=80%} -->
 <!-- ::: -->
 <p>The solution get progressively worse for more sources. For multiple point sources, we actually need to train a new model that can adapt to a variable number of sources.</p>
+<section id="add-multiple-sources-to-the-training-dataset" class="level4">
+<h4 class="anchored" data-anchor-id="add-multiple-sources-to-the-training-dataset">Add multiple sources to the training dataset</h4>
 <p>Let’s add 100 new runs with a a random number (1..5) of sources to our previous training dataset, labelling them runs <code>0101..0200</code>, and then train the new model:</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb34"><pre class="sourceCode sh code-with-copy"><code class="sourceCode bash"><span id="cb34-1"><a href="#cb34-1" aria-hidden="true" tabindex="-1"></a><span class="ex">srun</span> <span class="at">--unbuffered</span> <span class="at">--time</span><span class="op">=</span>0:10:0 <span class="at">--mem-per-cpu</span><span class="op">=</span>3600 ./acoustic2D <span class="at">--model</span><span class="op">=</span>8 <span class="at">--npmax</span><span class="op">=</span>5 <span class="at">--nout</span><span class="op">=</span>250 <span class="at">--nt</span><span class="op">=</span>250 <span class="at">--firstrun</span><span class="op">=</span>101 <span class="at">--nruns</span><span class="op">=</span>100</span>
-<span id="cb34-2"><a href="#cb34-2" aria-hidden="true" tabindex="-1"></a><span class="fu">mv</span> r<span class="pp">????</span>s<span class="pp">????</span>.png data/training</span>
-<span id="cb34-3"><a href="#cb34-3" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb34-4"><a href="#cb34-4" aria-hidden="true" tabindex="-1"></a><span class="op">&gt;&gt;&gt;</span> set <span class="ex">epochs</span> = 300</span>
-<span id="cb34-5"><a href="#cb34-5" aria-hidden="true" tabindex="-1"></a><span class="ex">srun</span> <span class="at">--unbuffered</span> <span class="at">--time</span><span class="op">=</span>0:30:0 <span class="at">--mem</span><span class="op">=</span>7200 <span class="at">--gpus-per-node</span><span class="op">=</span>1 python train.py <span class="at">-m</span> data/b03.pt <span class="at">-d</span> data/training</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<p>Compared with the previous single-source model, convergence is slower. After 50 epochs, the loss drops to 0.037365, which is reasonable given the more complex initial states and solutions. After 100 epochs the loss is down to 0.012957 (saved as <code>data/b02.pt</code>), and to 0.006608 after 300 epochs (saved as <code>data/b03.pt</code>).</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb34"><pre class="sourceCode sh code-with-copy"><code class="sourceCode bash"><span id="cb34-1"><a href="#cb34-1" aria-hidden="true" tabindex="-1"></a><span class="ex">srun</span> <span class="at">--unbuffered</span> <span class="at">--time</span><span class="op">=</span>0:10:0 <span class="at">--mem-per-cpu</span><span class="op">=</span>3600 <span class="dt">\</span></span>
+<span id="cb34-2"><a href="#cb34-2" aria-hidden="true" tabindex="-1"></a>     ./acoustic2D <span class="at">--model</span><span class="op">=</span>8 <span class="at">--npmax</span><span class="op">=</span>5 <span class="at">--nout</span><span class="op">=</span>250 <span class="at">--nt</span><span class="op">=</span>250 <span class="at">--firstrun</span><span class="op">=</span>101 <span class="at">--nruns</span><span class="op">=</span>100</span>
+<span id="cb34-3"><a href="#cb34-3" aria-hidden="true" tabindex="-1"></a><span class="fu">mv</span> r<span class="pp">????</span>s<span class="pp">????</span>.png data/training</span>
+<span id="cb34-4"><a href="#cb34-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb34-5"><a href="#cb34-5" aria-hidden="true" tabindex="-1"></a><span class="op">&gt;&gt;&gt;</span> set <span class="ex">epochs</span> = 300</span>
+<span id="cb34-6"><a href="#cb34-6" aria-hidden="true" tabindex="-1"></a><span class="ex">srun</span> <span class="at">--unbuffered</span> <span class="at">--time</span><span class="op">=</span>0:30:0 <span class="at">--mem</span><span class="op">=</span>7200 <span class="at">--gpus-per-node</span><span class="op">=</span>1 <span class="dt">\</span></span>
+<span id="cb34-7"><a href="#cb34-7" aria-hidden="true" tabindex="-1"></a>     python train.py <span class="at">-m</span> data/b02.pt <span class="at">-d</span> data/training</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Compared with the previous single-source model, convergence is slower. After 50 epochs, the loss drops to 0.037365, which is reasonable given the more complex initial states and solutions. After 100 epochs the loss is down to 0.012957, and after 300 epochs down to 0.006608. Saved the weights in <code>data/b02.pt</code>.</p>
 <p>We now run inference on the new model:</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb35"><pre class="sourceCode sh code-with-copy"><code class="sourceCode bash"><span id="cb35-1"><a href="#cb35-1" aria-hidden="true" tabindex="-1"></a><span class="ex">srun</span> <span class="at">--unbuffered</span> <span class="at">--time</span><span class="op">=</span>0:5:0 <span class="at">--mem</span><span class="op">=</span>3600 <span class="at">--gpus-per-node</span><span class="op">=</span>1 python infer.py <span class="at">-m</span> data/b03.pt <span class="at">-d</span> data/multi</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb36"><pre class="sourceCode sh code-with-copy"><code class="sourceCode bash"><span id="cb36-1"><a href="#cb36-1" aria-hidden="true" tabindex="-1"></a><span class="co"># laptop</span></span>
-<span id="cb36-2"><a href="#cb36-2" aria-hidden="true" tabindex="-1"></a><span class="fu">scp</span> sfucuda:simdata/data/multi/pred<span class="pp">????</span>.png .</span>
-<span id="cb36-3"><a href="#cb36-3" aria-hidden="true" tabindex="-1"></a><span class="ex">open</span> pred<span class="pp">????</span>.png</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb35"><pre class="sourceCode sh code-with-copy"><code class="sourceCode bash"><span id="cb35-1"><a href="#cb35-1" aria-hidden="true" tabindex="-1"></a><span class="ex">srun</span> <span class="at">--unbuffered</span> <span class="at">--time</span><span class="op">=</span>0:5:0 <span class="at">--mem</span><span class="op">=</span>3600 <span class="at">--gpus-per-node</span><span class="op">=</span>1 <span class="dt">\</span></span>
+<span id="cb35-2"><a href="#cb35-2" aria-hidden="true" tabindex="-1"></a>     python infer.py <span class="at">-m</span> data/b02.pt <span class="at">-d</span> data/multi</span>
+<span id="cb35-3"><a href="#cb35-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb35-4"><a href="#cb35-4" aria-hidden="true" tabindex="-1"></a><span class="co"># laptop</span></span>
+<span id="cb35-5"><a href="#cb35-5" aria-hidden="true" tabindex="-1"></a><span class="fu">scp</span> sfucuda:simdata/data/multi/pred<span class="pp">????</span>.png .</span>
+<span id="cb35-6"><a href="#cb35-6" aria-hidden="true" tabindex="-1"></a><span class="ex">open</span> <span class="dt">{r</span><span class="pp">????</span><span class="dt">s0250</span><span class="op">,</span><span class="dt">pred</span><span class="pp">????</span><span class="dt">}</span>.png</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <!-- ```sh -->
 <!-- mergeImagesHorizontally -o dec3.png 500 pred000{4,5,1}.png -->
 <!-- compress --replace dec3.png -->
@@ -1291,16 +1307,22 @@ Table&nbsp;1: Data flow and tensor shapes through <code>FNO2d</code>.
 </div>
 </div>
 <p>The solution is now more consistent regardless of the number of sources, but there is still a little bit of degradation when going to multiple sources even after 300 epochs.</p>
+</section>
+<section id="larger-training-dataset" class="level4">
+<h4 class="anchored" data-anchor-id="larger-training-dataset">Larger training dataset</h4>
 <p>Let’s train on a larger dataset with 1000 runs and a maximum of five point sources:</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb37"><pre class="sourceCode sh code-with-copy"><code class="sourceCode bash"><span id="cb37-1"><a href="#cb37-1" aria-hidden="true" tabindex="-1"></a><span class="fu">mkdir</span> <span class="at">-p</span> data/large</span>
-<span id="cb37-2"><a href="#cb37-2" aria-hidden="true" tabindex="-1"></a><span class="ex">srun</span> <span class="at">--unbuffered</span> <span class="at">--time</span><span class="op">=</span>0:10:0 <span class="at">--mem-per-cpu</span><span class="op">=</span>3600 ./acoustic2D <span class="at">--model</span><span class="op">=</span>8 <span class="at">--npmax</span><span class="op">=</span>5 <span class="at">--nout</span><span class="op">=</span>250 <span class="at">--nt</span><span class="op">=</span>250 <span class="at">--nruns</span><span class="op">=</span>1000</span>
-<span id="cb37-3"><a href="#cb37-3" aria-hidden="true" tabindex="-1"></a><span class="fu">mv</span> r<span class="pp">????</span>s<span class="pp">????</span>.png data/large</span>
-<span id="cb37-4"><a href="#cb37-4" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb37-5"><a href="#cb37-5" aria-hidden="true" tabindex="-1"></a><span class="op">&gt;&gt;&gt;</span> set <span class="ex">epochs</span> = 50</span>
-<span id="cb37-6"><a href="#cb37-6" aria-hidden="true" tabindex="-1"></a><span class="ex">srun</span> <span class="at">--unbuffered</span> <span class="at">--time</span><span class="op">=</span>1:0:0 <span class="at">--mem</span><span class="op">=</span>7200 <span class="at">--gpus-per-node</span><span class="op">=</span>1 python train.py <span class="at">-m</span> data/b04.pt <span class="at">-d</span> data/large</span>
-<span id="cb37-7"><a href="#cb37-7" aria-hidden="true" tabindex="-1"></a><span class="co"># Epoch [050/050] - Rel L2 Loss: 0.021039, 34m</span></span>
-<span id="cb37-8"><a href="#cb37-8" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb37-9"><a href="#cb37-9" aria-hidden="true" tabindex="-1"></a><span class="ex">srun</span> <span class="at">--unbuffered</span> <span class="at">--time</span><span class="op">=</span>0:5:0 <span class="at">--mem</span><span class="op">=</span>3600 <span class="at">--gpus-per-node</span><span class="op">=</span>1 python infer.py <span class="at">-m</span> data/b04.pt <span class="at">-d</span> data/multi</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb36"><pre class="sourceCode sh code-with-copy"><code class="sourceCode bash"><span id="cb36-1"><a href="#cb36-1" aria-hidden="true" tabindex="-1"></a><span class="fu">mkdir</span> <span class="at">-p</span> data/large</span>
+<span id="cb36-2"><a href="#cb36-2" aria-hidden="true" tabindex="-1"></a><span class="ex">srun</span> <span class="at">--unbuffered</span> <span class="at">--time</span><span class="op">=</span>0:10:0 <span class="at">--mem-per-cpu</span><span class="op">=</span>3600 <span class="dt">\</span></span>
+<span id="cb36-3"><a href="#cb36-3" aria-hidden="true" tabindex="-1"></a>     ./acoustic2D <span class="at">--model</span><span class="op">=</span>8 <span class="at">--npmax</span><span class="op">=</span>5 <span class="at">--nout</span><span class="op">=</span>250 <span class="at">--nt</span><span class="op">=</span>250 <span class="at">--nruns</span><span class="op">=</span>1000   <span class="co"># takes ~6m</span></span>
+<span id="cb36-4"><a href="#cb36-4" aria-hidden="true" tabindex="-1"></a><span class="fu">mv</span> r<span class="pp">????</span>s<span class="pp">????</span>.png data/large</span>
+<span id="cb36-5"><a href="#cb36-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb36-6"><a href="#cb36-6" aria-hidden="true" tabindex="-1"></a><span class="op">&gt;&gt;&gt;</span> set <span class="ex">epochs</span> = 50</span>
+<span id="cb36-7"><a href="#cb36-7" aria-hidden="true" tabindex="-1"></a><span class="ex">srun</span> <span class="at">--unbuffered</span> <span class="at">--time</span><span class="op">=</span>1:0:0 <span class="at">--mem</span><span class="op">=</span>7200 <span class="at">--gpus-per-node</span><span class="op">=</span>1 <span class="dt">\</span></span>
+<span id="cb36-8"><a href="#cb36-8" aria-hidden="true" tabindex="-1"></a>     python train.py <span class="at">-m</span> data/b03.pt <span class="at">-d</span> data/large</span>
+<span id="cb36-9"><a href="#cb36-9" aria-hidden="true" tabindex="-1"></a><span class="co"># Epoch [050/050] - Rel L2 Loss: 0.021039, 34m</span></span>
+<span id="cb36-10"><a href="#cb36-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb36-11"><a href="#cb36-11" aria-hidden="true" tabindex="-1"></a><span class="ex">srun</span> <span class="at">--unbuffered</span> <span class="at">--time</span><span class="op">=</span>0:5:0 <span class="at">--mem</span><span class="op">=</span>3600 <span class="at">--gpus-per-node</span><span class="op">=</span>1 <span class="dt">\</span></span>
+<span id="cb36-12"><a href="#cb36-12" aria-hidden="true" tabindex="-1"></a>     python infer.py <span class="at">-m</span> data/b03.pt <span class="at">-d</span> data/multi</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div style="text-align: center;">
 <div class="quarto-figure quarto-figure-center">
 <figure class="figure">
@@ -1311,6 +1333,7 @@ Table&nbsp;1: Data flow and tensor shapes through <code>FNO2d</code>.
 </div>
 <p>More training data can help the neural network converge more reliably by exposing it to a wider range of examples and reducing overfitting.</p>
 </section>
+</section>
 <section id="multi-shape-model" class="level2">
 <h2 class="anchored" data-anchor-id="multi-shape-model">Multi-shape model</h2>
 <p>Our point-source model has never seen an extended source. How will it perform on line sources (difficulty level 3)? Let’s check!</p>
@@ -1320,16 +1343,18 @@ Table&nbsp;1: Data flow and tensor shapes through <code>FNO2d</code>.
 <!-- mergeImagesVertically -o dec5.png 1530 a1.png a2.png -->
 <!-- compress --replace dec5.png -->
 <!-- ``` -->
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb38"><pre class="sourceCode sh code-with-copy"><code class="sourceCode bash"><span id="cb38-1"><a href="#cb38-1" aria-hidden="true" tabindex="-1"></a><span class="co"># generate test solutions</span></span>
-<span id="cb38-2"><a href="#cb38-2" aria-hidden="true" tabindex="-1"></a><span class="ex">srun</span> <span class="at">--unbuffered</span> <span class="at">--time</span><span class="op">=</span>0:5:0 <span class="at">--mem-per-cpu</span><span class="op">=</span>3600 ./acoustic2D <span class="at">--model</span><span class="op">=</span>9 <span class="at">--nout</span><span class="op">=</span>250 <span class="at">--nt</span><span class="op">=</span>250 <span class="at">--nruns</span><span class="op">=</span>5</span>
-<span id="cb38-3"><a href="#cb38-3" aria-hidden="true" tabindex="-1"></a><span class="fu">mv</span> r<span class="pp">????</span>s<span class="pp">????</span>.png data/line</span>
-<span id="cb38-4"><a href="#cb38-4" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb38-5"><a href="#cb38-5" aria-hidden="true" tabindex="-1"></a><span class="ex">srun</span> <span class="at">--unbuffered</span> <span class="at">--time</span><span class="op">=</span>0:5:0 <span class="at">--mem</span><span class="op">=</span>3600 <span class="at">--gpus-per-node</span><span class="op">=</span>1 python infer.py <span class="at">-m</span> data/b04.pt <span class="at">-d</span> data/line</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb37"><pre class="sourceCode sh code-with-copy"><code class="sourceCode bash"><span id="cb37-1"><a href="#cb37-1" aria-hidden="true" tabindex="-1"></a><span class="co"># generate test solutions</span></span>
+<span id="cb37-2"><a href="#cb37-2" aria-hidden="true" tabindex="-1"></a><span class="ex">srun</span> <span class="at">--unbuffered</span> <span class="at">--time</span><span class="op">=</span>0:5:0 <span class="at">--mem-per-cpu</span><span class="op">=</span>3600 <span class="dt">\</span></span>
+<span id="cb37-3"><a href="#cb37-3" aria-hidden="true" tabindex="-1"></a>     ./acoustic2D <span class="at">--model</span><span class="op">=</span>9 <span class="at">--nout</span><span class="op">=</span>250 <span class="at">--nt</span><span class="op">=</span>250 <span class="at">--nruns</span><span class="op">=</span>5</span>
+<span id="cb37-4"><a href="#cb37-4" aria-hidden="true" tabindex="-1"></a><span class="fu">mv</span> r<span class="pp">????</span>s<span class="pp">????</span>.png data/line</span>
+<span id="cb37-5"><a href="#cb37-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb37-6"><a href="#cb37-6" aria-hidden="true" tabindex="-1"></a><span class="ex">srun</span> <span class="at">--unbuffered</span> <span class="at">--time</span><span class="op">=</span>0:5:0 <span class="at">--mem</span><span class="op">=</span>3600 <span class="at">--gpus-per-node</span><span class="op">=</span>1 <span class="dt">\</span></span>
+<span id="cb37-7"><a href="#cb37-7" aria-hidden="true" tabindex="-1"></a>     python infer.py <span class="at">-m</span> data/b03.pt <span class="at">-d</span> data/line</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div style="text-align: center;">
 <div class="quarto-figure quarto-figure-center">
 <figure class="figure">
 <p><img src="./fig/dec5.png" class="img-fluid figure-img"></p>
-<figcaption>The exact solution (top) and the solution inferred by the point-source model <code>b04.pt</code> (bottom).</figcaption>
+<figcaption>The exact solution (top) and the solution inferred by the point-source model <code>b03.pt</code> (bottom).</figcaption>
 </figure>
 </div>
 </div>
@@ -1347,32 +1372,33 @@ Table&nbsp;1: Data flow and tensor shapes through <code>FNO2d</code>.
 <div id="callout-6" class="callout-6-contents callout-collapse collapse">
 <div class="callout-body-container callout-body">
 <p>Train a model on a combination of point and line sources. You can add line sources to the training dataset with:</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb39"><pre class="sourceCode sh code-with-copy"><code class="sourceCode bash"><span id="cb39-1"><a href="#cb39-1" aria-hidden="true" tabindex="-1"></a><span class="ex">srun</span> <span class="at">--unbuffered</span> <span class="at">--time</span><span class="op">=</span>0:10:0 <span class="at">--mem-per-cpu</span><span class="op">=</span>3600 ./acoustic2D <span class="at">--model</span><span class="op">=</span>9 <span class="at">--nout</span><span class="op">=</span>250 <span class="at">--nt</span><span class="op">=</span>250 <span class="at">--firstrun</span><span class="op">=</span>1001 <span class="at">--nruns</span><span class="op">=</span>1000</span>
-<span id="cb39-2"><a href="#cb39-2" aria-hidden="true" tabindex="-1"></a><span class="fu">mv</span> r<span class="pp">????</span>s<span class="pp">????</span>.png data/large</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb38"><pre class="sourceCode sh code-with-copy"><code class="sourceCode bash"><span id="cb38-1"><a href="#cb38-1" aria-hidden="true" tabindex="-1"></a><span class="ex">srun</span> <span class="at">--unbuffered</span> <span class="at">--time</span><span class="op">=</span>0:10:0 <span class="at">--mem-per-cpu</span><span class="op">=</span>3600 <span class="dt">\</span></span>
+<span id="cb38-2"><a href="#cb38-2" aria-hidden="true" tabindex="-1"></a>     ./acoustic2D <span class="at">--model</span><span class="op">=</span>9 <span class="at">--nout</span><span class="op">=</span>250 <span class="at">--nt</span><span class="op">=</span>250 <span class="at">--firstrun</span><span class="op">=</span>1001 <span class="at">--nruns</span><span class="op">=</span>1000</span>
+<span id="cb38-3"><a href="#cb38-3" aria-hidden="true" tabindex="-1"></a><span class="fu">mv</span> r<span class="pp">????</span>s<span class="pp">????</span>.png data/large</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 </div>
 </div>
 </section>
 <section id="time-dependent-model" class="level2">
 <h2 class="anchored" data-anchor-id="time-dependent-model">Time-dependent model</h2>
-<p>Now that we have trained a neural network to infer the solution at a fixed later timestep <code>t=250</code>, can we use our existing model <code>b04.pt</code> to predict the solutions for all earlier timesteps <code>t=1..249</code>? After all, doesn’t the model already compute those steps on its way to <code>t=250</code>?</p>
+<p>Now that we have trained a neural network to infer the solution at a fixed later timestep <code>t=250</code>, can we use our existing model <code>b03.pt</code> to predict the solutions for all earlier timesteps <code>t=1..249</code>? After all, doesn’t the model already compute those steps on its way to <code>t=250</code>?</p>
 <p>The answer to both questions is <em>no</em>. The model doesn’t know how the travelling wave evolves over time, and it has no concept of time. To infer a time-dependent solution, we need to train the model on a time-dependent dataset. Fortunately, we already have code for that!</p>
 <p>Recall this block inside <code>train.py</code>:</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb40"><pre class="sourceCode py code-with-copy"><code class="sourceCode python"><span id="cb40-1"><a href="#cb40-1" aria-hidden="true" tabindex="-1"></a><span class="co"># compute the number of timesteps (excluding the ICc) that will train the model</span></span>
-<span id="cb40-2"><a href="#cb40-2" aria-hidden="true" tabindex="-1"></a>initialConditions <span class="op">=</span> <span class="bu">sorted</span>(glob(os.path.join(<span class="bu">dir</span>, <span class="st">"r*s0000.png"</span>)))</span>
-<span id="cb40-3"><a href="#cb40-3" aria-hidden="true" tabindex="-1"></a>runs <span class="op">=</span> [os.path.basename(ic)[<span class="dv">1</span>:<span class="dv">5</span>] <span class="cf">for</span> ic <span class="kw">in</span> initialConditions]</span>
-<span id="cb40-4"><a href="#cb40-4" aria-hidden="true" tabindex="-1"></a>timeSteps <span class="op">=</span> <span class="bu">sorted</span>(glob(os.path.join(<span class="bu">dir</span>, <span class="st">"r0001s*.png"</span>)))[<span class="dv">1</span>:]   <span class="co"># exclude the initial conditions</span></span>
-<span id="cb40-5"><a href="#cb40-5" aria-hidden="true" tabindex="-1"></a>steps <span class="op">=</span> [os.path.basename(ts)[<span class="dv">6</span>:<span class="dv">10</span>] <span class="cf">for</span> ts <span class="kw">in</span> timeSteps]</span>
-<span id="cb40-6"><a href="#cb40-6" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb40-7"><a href="#cb40-7" aria-hidden="true" tabindex="-1"></a>nruns, nsteps <span class="op">=</span> <span class="bu">len</span>(runs), <span class="bu">len</span>(steps)</span>
-<span id="cb40-8"><a href="#cb40-8" aria-hidden="true" tabindex="-1"></a>nx, ny <span class="op">=</span> np.asarray(Image.<span class="bu">open</span>(initialConditions[<span class="dv">0</span>]).convert(<span class="st">"L"</span>), dtype<span class="op">=</span>np.float32).shape   <span class="co"># image spatial dimensions</span></span>
-<span id="cb40-9"><a href="#cb40-9" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb40-10"><a href="#cb40-10" aria-hidden="true" tabindex="-1"></a><span class="co"># define arrays to hold the training data</span></span>
-<span id="cb40-11"><a href="#cb40-11" aria-hidden="true" tabindex="-1"></a>xdata <span class="op">=</span> np.zeros((nruns, <span class="dv">1</span>, nx, ny), dtype<span class="op">=</span>np.float32)        <span class="co"># initial conditions</span></span>
-<span id="cb40-12"><a href="#cb40-12" aria-hidden="true" tabindex="-1"></a>ydata <span class="op">=</span> np.zeros((nruns, nsteps, nx, ny), dtype<span class="op">=</span>np.float32)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb39"><pre class="sourceCode py code-with-copy"><code class="sourceCode python"><span id="cb39-1"><a href="#cb39-1" aria-hidden="true" tabindex="-1"></a><span class="co"># compute the number of timesteps (excluding the ICc) that will train the model</span></span>
+<span id="cb39-2"><a href="#cb39-2" aria-hidden="true" tabindex="-1"></a>initialConditions <span class="op">=</span> <span class="bu">sorted</span>(glob(os.path.join(<span class="bu">dir</span>, <span class="st">"r*s0000.png"</span>)))</span>
+<span id="cb39-3"><a href="#cb39-3" aria-hidden="true" tabindex="-1"></a>runs <span class="op">=</span> [os.path.basename(ic)[<span class="dv">1</span>:<span class="dv">5</span>] <span class="cf">for</span> ic <span class="kw">in</span> initialConditions]</span>
+<span id="cb39-4"><a href="#cb39-4" aria-hidden="true" tabindex="-1"></a>timeSteps <span class="op">=</span> <span class="bu">sorted</span>(glob(os.path.join(<span class="bu">dir</span>, <span class="st">"r0001s*.png"</span>)))[<span class="dv">1</span>:]   <span class="co"># exclude the initial conditions</span></span>
+<span id="cb39-5"><a href="#cb39-5" aria-hidden="true" tabindex="-1"></a>steps <span class="op">=</span> [os.path.basename(ts)[<span class="dv">6</span>:<span class="dv">10</span>] <span class="cf">for</span> ts <span class="kw">in</span> timeSteps]</span>
+<span id="cb39-6"><a href="#cb39-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb39-7"><a href="#cb39-7" aria-hidden="true" tabindex="-1"></a>nruns, nsteps <span class="op">=</span> <span class="bu">len</span>(runs), <span class="bu">len</span>(steps)</span>
+<span id="cb39-8"><a href="#cb39-8" aria-hidden="true" tabindex="-1"></a>nx, ny <span class="op">=</span> np.asarray(Image.<span class="bu">open</span>(initialConditions[<span class="dv">0</span>]).convert(<span class="st">"L"</span>), dtype<span class="op">=</span>np.float32).shape   <span class="co"># image spatial dimensions</span></span>
+<span id="cb39-9"><a href="#cb39-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb39-10"><a href="#cb39-10" aria-hidden="true" tabindex="-1"></a><span class="co"># define arrays to hold the training data</span></span>
+<span id="cb39-11"><a href="#cb39-11" aria-hidden="true" tabindex="-1"></a>xdata <span class="op">=</span> np.zeros((nruns, <span class="dv">1</span>, nx, ny), dtype<span class="op">=</span>np.float32)        <span class="co"># initial conditions</span></span>
+<span id="cb39-12"><a href="#cb39-12" aria-hidden="true" tabindex="-1"></a>ydata <span class="op">=</span> np.zeros((nruns, nsteps, nx, ny), dtype<span class="op">=</span>np.float32)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <p>In all previous runs, the script set <code>nsteps</code> to 1 based on the number of files per run in the training dataset. With intermediate time frames, it sets <code>nsteps</code> accordingly and fills the PyTorch tensor <code>ydata</code> with the corresponding data.</p>
 <p>During inference, <code>nsteps</code> is set automatically from the shape of the bias array in the checkpoint file:</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb41"><pre class="sourceCode py code-with-copy"><code class="sourceCode python"><span id="cb41-1"><a href="#cb41-1" aria-hidden="true" tabindex="-1"></a>nsteps <span class="op">=</span> state_dict[<span class="st">"proj2.bias"</span>].shape[<span class="dv">0</span>]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb40"><pre class="sourceCode py code-with-copy"><code class="sourceCode python"><span id="cb40-1"><a href="#cb40-1" aria-hidden="true" tabindex="-1"></a>nsteps <span class="op">=</span> state_dict[<span class="st">"proj2.bias"</span>].shape[<span class="dv">0</span>]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <p>In <code>infer.py</code>, the array <code>predictedSteps</code> has shape (nsteps, 500, 500). The only change needed is to save all <code>nsteps</code> frames instead of just the final frame at <code>idx = nsteps - 1</code>.</p>
 <div class="callout callout-style-default callout-caution callout-titled">
 <div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-7-contents" aria-controls="callout-7" aria-expanded="false" aria-label="Toggle callout">
@@ -1395,12 +1421,12 @@ Table&nbsp;1: Data flow and tensor shapes through <code>FNO2d</code>.
 <h2 class="anchored" data-anchor-id="gpu-thread-memory-utilization">GPU thread / memory utilization</h2>
 <p>For your past jobs on production clusters, we encourage you to use our <a href="https://docs.alliancecan.ca/wiki/Metrix/en" target="_blank">Metrix portal</a> which is currently available for <a href="https://metrix.rorqual.alliancecan.ca" target="_blank">Rorqual</a>, <a href="https://portail.narval.calculquebec.ca" target="_blank">Narval</a> and <a href="https://portal.nibi.sharcnet.ca" target="_blank">Nibi</a>. The support for Fir will hopefully come very soon.</p>
 <p>However, you can also monitor running jobs in real time via command line. The two tools useful for this are NVIDIA’s <code>nvidia-smi</code> and <code>nvtop</code>, and you can use them from the login node via these handy shortcuts:</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb42"><pre class="sourceCode sh code-with-copy"><code class="sourceCode bash"><span id="cb42-1"><a href="#cb42-1" aria-hidden="true" tabindex="-1"></a><span class="kw">function</span><span class="fu"> job-nvidia-smi()</span> <span class="kw">{</span></span>
-<span id="cb42-2"><a href="#cb42-2" aria-hidden="true" tabindex="-1"></a>    <span class="ex">srun</span> <span class="at">--overlap</span> <span class="at">--jobid</span><span class="op">=</span><span class="va">$(</span><span class="ex">squeue</span> <span class="at">-u</span> <span class="va">$USER</span> <span class="kw">|</span> <span class="fu">awk</span> <span class="st">'NR==2 {print $1}'</span><span class="va">)</span> <span class="at">--pty</span> watch <span class="at">-n</span> 1 nvidia-smi   <span class="co"># replace current output every 1s</span></span>
-<span id="cb42-3"><a href="#cb42-3" aria-hidden="true" tabindex="-1"></a><span class="kw">}</span></span>
-<span id="cb42-4"><a href="#cb42-4" aria-hidden="true" tabindex="-1"></a><span class="kw">function</span><span class="fu"> job-nvtop()</span> <span class="kw">{</span></span>
-<span id="cb42-5"><a href="#cb42-5" aria-hidden="true" tabindex="-1"></a>    <span class="ex">srun</span> <span class="at">--overlap</span> <span class="at">--jobid</span><span class="op">=</span><span class="va">$(</span><span class="ex">squeue</span> <span class="at">-u</span> <span class="va">$USER</span> <span class="kw">|</span> <span class="fu">awk</span> <span class="st">'NR==2 {print $1}'</span><span class="va">)</span> <span class="at">--pty</span> nvtop   <span class="co"># the first job from the list</span></span>
-<span id="cb42-6"><a href="#cb42-6" aria-hidden="true" tabindex="-1"></a><span class="kw">}</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb41"><pre class="sourceCode sh code-with-copy"><code class="sourceCode bash"><span id="cb41-1"><a href="#cb41-1" aria-hidden="true" tabindex="-1"></a><span class="kw">function</span><span class="fu"> job-nvidia-smi()</span> <span class="kw">{</span></span>
+<span id="cb41-2"><a href="#cb41-2" aria-hidden="true" tabindex="-1"></a>    <span class="ex">srun</span> <span class="at">--overlap</span> <span class="at">--jobid</span><span class="op">=</span><span class="va">$(</span><span class="ex">squeue</span> <span class="at">-u</span> <span class="va">$USER</span> <span class="kw">|</span> <span class="fu">awk</span> <span class="st">'NR==2 {print $1}'</span><span class="va">)</span> <span class="at">--pty</span> watch <span class="at">-n</span> 1 nvidia-smi   <span class="co"># replace current output every 1s</span></span>
+<span id="cb41-3"><a href="#cb41-3" aria-hidden="true" tabindex="-1"></a><span class="kw">}</span></span>
+<span id="cb41-4"><a href="#cb41-4" aria-hidden="true" tabindex="-1"></a><span class="kw">function</span><span class="fu"> job-nvtop()</span> <span class="kw">{</span></span>
+<span id="cb41-5"><a href="#cb41-5" aria-hidden="true" tabindex="-1"></a>    <span class="ex">srun</span> <span class="at">--overlap</span> <span class="at">--jobid</span><span class="op">=</span><span class="va">$(</span><span class="ex">squeue</span> <span class="at">-u</span> <span class="va">$USER</span> <span class="kw">|</span> <span class="fu">awk</span> <span class="st">'NR==2 {print $1}'</span><span class="va">)</span> <span class="at">--pty</span> nvtop   <span class="co"># the first job from the list</span></span>
+<span id="cb41-6"><a href="#cb41-6" aria-hidden="true" tabindex="-1"></a><span class="kw">}</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="callout callout-style-default callout-note callout-titled">
 <div class="callout-header d-flex align-content-center">
 <div class="callout-icon-container">
@@ -1418,7 +1444,7 @@ Note
 <div class="quarto-figure quarto-figure-center">
 <figure class="figure">
 <p><img src="./fig/nvtop.png" class="img-fluid figure-img" style="width:80.0%"></p>
-<figcaption>Typical output from <code>nvtop</code> on a full GPU</figcaption>
+<figcaption>Typical output from <code>nvtop</code> on a full GPU.</figcaption>
 </figure>
 </div>
 </div>
