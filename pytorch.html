@@ -941,14 +941,13 @@ window.Quarto = {
 <span id="cb13-26"><a href="#cb13-26" aria-hidden="true" tabindex="-1"></a>            batch_size, <span class="va">self</span>.out_channels, height, x_ft.shape[<span class="op">-</span><span class="dv">1</span>],</span>
 <span id="cb13-27"><a href="#cb13-27" aria-hidden="true" tabindex="-1"></a>            dtype<span class="op">=</span>torch.cfloat, device<span class="op">=</span>x.device</span>
 <span id="cb13-28"><a href="#cb13-28" aria-hidden="true" tabindex="-1"></a>        )</span>
-<span id="cb13-29"><a href="#cb13-29" aria-hidden="true" tabindex="-1"></a>        <span class="co"># apply learned mode weights</span></span>
-<span id="cb13-30"><a href="#cb13-30" aria-hidden="true" tabindex="-1"></a>        <span class="co"># positive and negative frequencies along height</span></span>
-<span id="cb13-31"><a href="#cb13-31" aria-hidden="true" tabindex="-1"></a>        out_ft[:, :, :m1, :m2] <span class="op">=</span> <span class="va">self</span>.compl_mul2d(x_ft[:, :, :m1, :m2], <span class="va">self</span>.weights1[:, :, :m1, :m2])</span>
-<span id="cb13-32"><a href="#cb13-32" aria-hidden="true" tabindex="-1"></a>        out_ft[:, :, <span class="op">-</span>m1:, :m2] <span class="op">=</span> <span class="va">self</span>.compl_mul2d(x_ft[:, :, <span class="op">-</span>m1:, :m2], <span class="va">self</span>.weights2[:, :, :m1, :m2])</span>
-<span id="cb13-33"><a href="#cb13-33" aria-hidden="true" tabindex="-1"></a>        <span class="co"># inverse 2D FFT: convert the filtered spectrum back to a tensor of shape (batch_size, out_channels, height, width)</span></span>
-<span id="cb13-34"><a href="#cb13-34" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> torch.fft.irfft2(out_ft, s<span class="op">=</span>(height, width), norm<span class="op">=</span><span class="st">"ortho"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb13-29"><a href="#cb13-29" aria-hidden="true" tabindex="-1"></a>        <span class="co"># fill in the learned mode weights for positive and negative frequencies</span></span>
+<span id="cb13-30"><a href="#cb13-30" aria-hidden="true" tabindex="-1"></a>        out_ft[:, :, :m1, :m2] <span class="op">=</span> <span class="va">self</span>.compl_mul2d(x_ft[:, :, :m1, :m2], <span class="va">self</span>.weights1[:, :, :m1, :m2])</span>
+<span id="cb13-31"><a href="#cb13-31" aria-hidden="true" tabindex="-1"></a>        out_ft[:, :, <span class="op">-</span>m1:, :m2] <span class="op">=</span> <span class="va">self</span>.compl_mul2d(x_ft[:, :, <span class="op">-</span>m1:, :m2], <span class="va">self</span>.weights2[:, :, :m1, :m2])</span>
+<span id="cb13-32"><a href="#cb13-32" aria-hidden="true" tabindex="-1"></a>        <span class="co"># inverse 2D FFT: convert the filtered spectrum back to a tensor of shape (batch_size, out_channels, height, width)</span></span>
+<span id="cb13-33"><a href="#cb13-33" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> torch.fft.irfft2(out_ft, s<span class="op">=</span>(height, width), norm<span class="op">=</span><span class="st">"ortho"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <p>We stack four of these spectral convolution layers in our network.</p>
-<p>Here is a high-level view of the input/output of each layer:</p>
+<p>Here is a high-level view of the inputs and outputs at each layer:</p>
 <div id="tbl-fno2d-flow" class="quarto-float quarto-figure quarto-figure-center anchored">
 <figure class="quarto-float quarto-float-tbl figure">
 <figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-fno2d-flow-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
