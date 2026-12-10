@@ -641,12 +641,12 @@ were pioneered by Li et al. in 2020 -- see the diagram below copied from their o
 
 - P "lifts" the original initial condition to a higher dimension channel space
 - Q projects back to the the target dimension
-- multiple stacks of spectral convolution (Fourier layers)
-- each Fourier layer:
+- multiple stacks of spectral convolution (Fourier) layers
+- each Fourier layer includes:
     1. the Fourier transform $\cal{F}$
 	1. a linear transform $\cal{R}$ to keep just the lower Fourier modes, i.e. truncate higher-mode oscillations
 	1. the inverse Fourier transform $\cal{F}^{−1}$
-	1. a local linear transform $\cal{W}$ for a local skip connection
+	1. a local linear transform $\cal{W}$ as a skip connection
 
 In a nutshell, since we apply convolutions in the Fourier (spectral) space, we automatically get multiscale
 properties, i.e. the ability to reconstruct shapes of different sizes from the training set solutions. This
@@ -682,7 +682,7 @@ multiple Fourier blocks with lifting and projection layers:
 - predicts all `out_steps` (default 50) future frames
 - the (B, 2, H, W) coordinate grid is generated on the fly inside `FNO2d.get_grid()` and `FNO2d.forward()` for
   every batch and every input resolution H$\times$W
-- pairs each spectral layer with parallel 1x1 convolution (`nn.Conv2d`) that operates directly in physical
+- pairs each spectral layer with a parallel 1x1 convolution (`nn.Conv2d`) that operates directly in physical
   space at every grid point; preserves local space interactions and high-frequency details
 - there are `num_layers` (default 4) of each layer
 
