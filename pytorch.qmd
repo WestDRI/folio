@@ -788,8 +788,7 @@ class SpectralConv2d(nn.Module):
             batch_size, self.out_channels, height, x_ft.shape[-1],
             dtype=torch.cfloat, device=x.device
         )
-        # apply learned mode weights
-        # positive and negative frequencies along height
+        # fill in the learned mode weights for positive and negative frequencies
         out_ft[:, :, :m1, :m2] = self.compl_mul2d(x_ft[:, :, :m1, :m2], self.weights1[:, :, :m1, :m2])
         out_ft[:, :, -m1:, :m2] = self.compl_mul2d(x_ft[:, :, -m1:, :m2], self.weights2[:, :, :m1, :m2])
         # inverse 2D FFT: convert the filtered spectrum back to a tensor of shape (batch_size, out_channels, height, width)
@@ -798,7 +797,7 @@ class SpectralConv2d(nn.Module):
 
 We stack four of these spectral convolution layers in our network.
 
-Here is a high-level view of the input/output of each layer:
+Here is a high-level view of the inputs and outputs at each layer:
 
 | Step | Input shape | What happens | Output shape |
 | :--- | :---: | :---: | :---: |
