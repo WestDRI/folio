@@ -83,9 +83,9 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <link href="site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" class="quarto-color-scheme-extra" id="quarto-text-highlighting-styles">
 <script src="site_libs/bootstrap/bootstrap.min.js"></script>
 <link href="site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
-<link href="site_libs/bootstrap/bootstrap-b895890281d6afa0552dc87b040ceaa3.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
-<link href="site_libs/bootstrap/bootstrap-dark-d37d058d438165e7230de55358fcec0d.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
-<link href="site_libs/bootstrap/bootstrap-b895890281d6afa0552dc87b040ceaa3.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
+<link href="site_libs/bootstrap/bootstrap-ea5cf2a5e90c3ae677599e21642e315d.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
+<link href="site_libs/bootstrap/bootstrap-dark-50d3d39457cc013a48467697e914b183.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
+<link href="site_libs/bootstrap/bootstrap-ea5cf2a5e90c3ae677599e21642e315d.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
 <script id="quarto-search-options" type="application/json">{
   "location": "sidebar",
   "copy-button": false,
@@ -823,13 +823,13 @@ window.Quarto = {
 <ul>
 <li>P “lifts” the original initial condition to a higher dimension channel space</li>
 <li>Q projects back to the the target dimension</li>
-<li>multiple stacks of spectral convolution (Fourier layers)</li>
-<li>each Fourier layer:
+<li>multiple stacks of spectral convolution (Fourier) layers</li>
+<li>each Fourier layer includes:
 <ol type="1">
 <li>the Fourier transform <span class="math inline">\(\cal{F}\)</span></li>
 <li>a linear transform <span class="math inline">\(\cal{R}\)</span> to keep just the lower Fourier modes, i.e.&nbsp;truncate higher-mode oscillations</li>
 <li>the inverse Fourier transform <span class="math inline">\(\cal{F}^{−1}\)</span></li>
-<li>a local linear transform <span class="math inline">\(\cal{W}\)</span> for a local skip connection</li>
+<li>a local linear transform <span class="math inline">\(\cal{W}\)</span> as a skip connection</li>
 </ol></li>
 </ul>
 <p>In a nutshell, since we apply convolutions in the Fourier (spectral) space, we automatically get multiscale properties, i.e.&nbsp;the ability to reconstruct shapes of different sizes from the training set solutions. This works really well for physics-informed ML and for solving PDEs.</p>
@@ -847,7 +847,7 @@ window.Quarto = {
 <li>takes a 2D initial field (B, 1, H, W)</li>
 <li>predicts all <code>out_steps</code> (default 50) future frames</li>
 <li>the (B, 2, H, W) coordinate grid is generated on the fly inside <code>FNO2d.get_grid()</code> and <code>FNO2d.forward()</code> for every batch and every input resolution H<span class="math inline">\(\times\)</span>W</li>
-<li>pairs each spectral layer with parallel 1x1 convolution (<code>nn.Conv2d</code>) that operates directly in physical space at every grid point; preserves local space interactions and high-frequency details</li>
+<li>pairs each spectral layer with a parallel 1x1 convolution (<code>nn.Conv2d</code>) that operates directly in physical space at every grid point; preserves local space interactions and high-frequency details</li>
 <li>there are <code>num_layers</code> (default 4) of each layer</li>
 </ul>
 <!-- num_layers=4 (by default) 1x1 2D convolutions, one per Fourier block -->
